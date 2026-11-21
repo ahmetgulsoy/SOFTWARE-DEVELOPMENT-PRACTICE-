@@ -68,7 +68,7 @@ Visitors discover crafts and public profiles. Registered users publish crafts, f
 - **FR-07 Public profiles:** Public profiles and follower/following counts are visible; guests cannot see the corresponding account lists.
 - **FR-08 Craft creation:** Registered users create crafts with title, description, optional Backstory, images, tags, one or more categories, properties and optional craft-origin location. A Craft may also contain multiple Parts, which can be added and managed separately.
 - **FR-09 Craft editing:** Users edit their own craft entries.
-- **FR-10 Own craft removal:** Users remove their own craft entries through the user-facing flow; this differs from Admin deactivation.
+- **FR-10 Craft Deactivation and Reactivation:** Craft owners shall be able to deactivate their own craft entries through the user-facing interface. Deactivated crafts shall remain stored in the system, including their associated comments and reports. Craft owners and Admins shall be able to reactivate deactivated crafts.
 - **FR-11 Images:** Registered users can upload images from their devices for Crafts. Each Craft supports up to 10 images in JPEG or PNG format. Each image must not exceed 5 MB. The system validates file type and size before accepting an upload.
 - **FR-12 Multiple categories:** A Craft can belong to multiple categories. Its associated categories also determine the category context used to filter properties available for its Parts.
 - **FR-13 Reusable properties:** A property is reusable across categories. Category and Property have a many-to-many relationship through `CATEGORY_ATTRIBUTE`. A category-specific property may be applicable at the Craft level, the Part level, or both.
