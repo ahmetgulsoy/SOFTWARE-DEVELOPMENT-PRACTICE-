@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Craft Details</title>
+</head>
+<body>
+
+<h1 th:text="${craft.title}"></h1>
+
+<h3>Description</h3>
+<p th:text="${craft.description}"></p>
+
+<div th:if="${craft.backstory != null
+             and !craft.backstory.isEmpty()}">
+
+    <h3>Backstory</h3>
+    <p th:text="${craft.backstory}"></p>
+
+</div>
+
+<h3>Categories</h3>
+
+<div th:if="${#sets.isEmpty(craft.categories)}">
+    <p>No categories assigned.</p>
+</div>
+
+<div th:unless="${#sets.isEmpty(craft.categories)}">
+    <span th:each="category : ${craft.categories}"
+          th:text="${category.name}"
+          style="display: inline-block;
+                 background-color: #e9ecef;
+                 padding: 5px 10px;
+                 margin: 3px;
+                 border-radius: 15px;">
+    </span>
+</div>
+
+<div th:if="${craft.latitude != null
+             and craft.longitude != null}">
+
+    <p th:text="${craft.latitude}"></p>
+    <p th:text="${craft.longitude}"></p>
+
+</div>
+
+<a th:href="@{/crafts/my}">Back to My Crafts</a>
+
+</body>
+</html>

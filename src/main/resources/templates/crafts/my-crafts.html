@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>My Crafts</title>
+</head>
+<body>
+
+<h1>My Crafts</h1>
+
+<a th:href="@{/crafts/new}">Create New Craft</a>
+
+<div th:if="${#lists.isEmpty(crafts)}">
+    <p>You haven't created any crafts yet.</p>
+</div>
+
+<div th:each="craft : ${crafts}">
+
+    <h2 th:text="${craft.title}"></h2>
+
+    <p th:text="${craft.description}"></p>
+
+    <a th:href="@{/crafts/{id}(id=${craft.id})}">
+        View Details
+    </a>
+
+    <a th:href="@{/crafts/{id}/edit(id=${craft.id})}">
+        Edit
+    </a>
+
+    <div th:if="${craft.active}">
+        <form th:action="@{/crafts/{id}/deactivate(id=${craft.id})}"
+              method="post">
+            <button type="submit">Deactivate</button>
+        </form>
+    </div>
+
+    <div th:unless="${craft.active}">
+        <form th:action="@{/crafts/{id}/reactivate(id=${craft.id})}"
+              method="post">
+            <button type="submit">Reactivate</button>
+        </form>
+    </div>
+
+    <hr>
+
+</div>
+
+</body>
+</html>

@@ -1,0 +1,772 @@
+
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Create Craft</title>
+</head>
+<body>
+
+<h1>Create a Craft</h1>
+
+<form th:action="@{/crafts}"
+      th:object="${craftRequest}"
+      method="post"
+      enctype="multipart/form-data">
+
+    <div>
+        <label>Title</label>
+        <input type="text" th:field="*{title}" required>
+    </div>
+
+    <div>
+        <label>Description</label>
+        <textarea th:field="*{description}" required></textarea>
+    </div>
+
+    <div>
+        <label>Backstory</label>
+        <textarea th:field="*{backstory}"></textarea>
+    </div>
+
+    <hr>
+
+    <h3>Craft Images</h3>
+
+    <label for="images">Select Images</label>
+
+    <input type="file"
+           id="images"
+           name="files"
+           accept="image/jpeg,image/png"
+           multiple>
+
+    <p>Maximum 10 images. JPEG and PNG only. Maximum 5 MB per image.</p>
+
+    <div id="image-preview"></div>
+
+    <!-- Category Selection -->
+    <h3>Categories</h3>
+
+    <label for="category-search">Search existing categories</label>
+    <input type="text"
+           id="category-search"
+           placeholder="Start typing a category name...">
+
+    <!-- Search Results -->
+    <div id="category-results"></div>
+
+    <!-- All categories are kept hidden as search data -->
+    <div id="category-data" hidden>
+        <span th:each="category : ${categories}"
+              class="category-option"
+              th:attr="data-id=${category.id},
+                       data-name=${category.name}">
+        </span>
+    </div>
+
+    <div id="selected-category-inputs">
+        <th:block th:each="category : ${categories}">
+            <input type="hidden"
+                   name="categoryIds"
+                   th:value="${category.id}"
+                   th:if="${craftRequest.categoryIds != null
+                        and craftRequest.categoryIds.contains(category.id)}">
+        </th:block>
+    </div>
+
+    <h4>Selected Categories</h4>
+    <div id="selected-categories"></div>
+
+    <hr>
+
+    <!-- New Categories -->
+    <h3>Add New Categories</h3>
+
+    <div id="new-category-container">
+        <div class="new-category-input">
+            <input type="text"
+                   name="newCategoryNames"
+                   placeholder="Enter a new category">
+        </div>
+    </div>
+
+    <button type="button" onclick="addCategoryInput()">
+        Add Another Category
+    </button>
+
+    <hr>
+
+    <h3>Dynamic Attributes</h3>
+
+    <div id="dynamic-attributes">
+        <p>Select a category to see its attributes.</p>
+    </div>
+
+    <hr>
+
+    <h3>Craft Parts</h3>
+
+    <p>Add the individual parts that make up this craft. This section is optional.</p>
+
+    <div id="parts-container">
+        <!-- Dynamically added Part fields will appear here -->
+    </div>
+
+    <button type="button" id="add-part-button">
+        Add Part
+    </button>
+
+    <hr>
+
+    <button type="submit">Create Craft</button>
+
+</form>
+
+<script th:inline="javascript">
+
+    const attributesUrl = /*[[@{/crafts/attributes}]]*/ "/crafts/attributes";
+
+    const searchInput = document.getElementById("category-search");
+    const resultsContainer = document.getElementById("category-results");
+    const selectedContainer = document.getElementById("selected-categories");
+    const hiddenContainer = document.getElementById("selected-category-inputs");
+    const attributeContainer = document.getElementById("dynamic-attributes");
+    const craftForm = document.querySelector("form");
+
+    const categoryData = Array.from(
+        document.querySelectorAll(".category-option")
+    ).map(item => ({
+        id: item.dataset.id,
+        name: item.dataset.name
+    }));
+
+    const selectedIds = new Set(
+        Array.from(hiddenContainer.querySelectorAll("input"))
+            .map(input => input.value)
+    );
+
+    // Keep entered values when the category selection changes.
+    let attributeState = new Map();
+    let latestRequestId = 0;
+
+    function renderSelectedCategories() {
+        selectedContainer.innerHTML = "";
+
+        selectedIds.forEach(id => {
+            const category = categoryData.find(c => c.id === id);
+            if (!category) return;
+
+            const tag = document.createElement("span");
+            tag.textContent = category.name + " ";
+
+            const removeButton = document.createElement("button");
+            removeButton.type = "button";
+            removeButton.textContent = "×";
+
+            removeButton.onclick = () => {
+                selectedIds.delete(id);
+                renderSelectedCategories();
+                renderSearchResults();
+            };
+
+            tag.appendChild(removeButton);
+            selectedContainer.appendChild(tag);
+        });
+
+        hiddenContainer.innerHTML = "";
+
+        selectedIds.forEach(id => {
+            const input = document.createElement("input");
+            input.type = "hidden";
+            input.name = "categoryIds";
+            input.value = id;
+            hiddenContainer.appendChild(input);
+        });
+
+        loadDynamicAttributes();
+    }
+
+    function renderSearchResults() {
+        const query = searchInput.value.trim().toLowerCase();
+
+        resultsContainer.innerHTML = "";
+
+        if (!query) return;
+
+        const matches = categoryData.filter(category =>
+            category.name.toLowerCase().includes(query) &&
+            !selectedIds.has(category.id)
+        );
+
+        matches.forEach(category => {
+            const button = document.createElement("button");
+            button.type = "button";
+            button.textContent = category.name;
+
+            button.onclick = () => {
+                selectedIds.add(category.id);
+                searchInput.value = "";
+
+                renderSelectedCategories();
+                renderSearchResults();
+            };
+
+            resultsContainer.appendChild(button);
+        });
+
+        if (matches.length === 0) {
+            resultsContainer.textContent = "No matching categories found.";
+        }
+    }
+
+    searchInput.addEventListener("input", renderSearchResults);
+
+    // Read current attribute inputs before refreshing the section.
+    function captureAttributeState() {
+        document.querySelectorAll(".attribute-card").forEach(card => {
+            const id = card.dataset.attributeId;
+
+            const state = {
+                optionIds: Array.from(
+                    card.querySelectorAll('[data-role="option"]:checked')
+                ).map(input => input.value),
+
+                otherValues: Array.from(
+                    card.querySelectorAll('[data-role="other"]')
+                ).map(input => input.value),
+
+                valueText: card.querySelector('[data-role="text"]')?.value ?? "",
+                valueNumber: card.querySelector('[data-role="number"]')?.value ?? "",
+
+                valueHexes: Array.from(
+                    card.querySelectorAll('[data-role="hex"]')
+                ).map(input => input.value),
+
+                unitId: card.querySelector('[data-role="unit"]')?.value ?? ""
+            };
+
+            attributeState.set(id, state);
+        });
+    }
+
+    async function loadDynamicAttributes() {
+        captureAttributeState();
+
+        const requestId = ++latestRequestId;
+
+        attributeContainer.textContent = "Loading attributes...";
+
+        const params = new URLSearchParams();
+
+        selectedIds.forEach(id => {
+            params.append("categoryIds", id);
+        });
+
+        try {
+            const response = await fetch(
+                `${attributesUrl}?${params.toString()}`
+            );
+
+            if (!response.ok) {
+                throw new Error("Could not load attributes.");
+            }
+
+            const attributes = await response.json();
+
+            // Ignore an older response if a newer request was sent.
+            if (requestId !== latestRequestId) return;
+
+            const currentAttributeIds = new Set(
+                attributes.map(attribute => String(attribute.id))
+            );
+
+            // Remove values for attributes that no longer apply.
+            for (const id of attributeState.keys()) {
+                if (!currentAttributeIds.has(id)) {
+                    attributeState.delete(id);
+                }
+            }
+
+            renderAttributes(attributes);
+
+        } catch (error) {
+            if (requestId === latestRequestId) {
+                attributeContainer.textContent =
+                    "Unable to load attributes. Please try again.";
+                console.error(error);
+            }
+        }
+    }
+
+    function renderAttributes(attributes) {
+        attributeContainer.innerHTML = "";
+
+        if (attributes.length === 0) {
+            attributeContainer.textContent =
+                "No attributes available for the selected categories.";
+            return;
+        }
+
+        attributes.forEach(attribute => {
+            const card = document.createElement("fieldset");
+            card.className = "attribute-card";
+            card.dataset.attributeId = attribute.id;
+            card.dataset.type = attribute.type;
+
+            const legend = document.createElement("legend");
+            legend.textContent = attribute.name;
+            card.appendChild(legend);
+
+            const state = attributeState.get(String(attribute.id)) || {};
+
+            switch (attribute.type) {
+                case "TEXT":
+                    renderTextInput(card, state);
+                    break;
+
+                case "NUMBER":
+                    renderNumberInput(card, attribute, state);
+                    break;
+
+                case "CHOICE":
+                    renderChoiceInput(card, attribute, state);
+                    break;
+
+                case "COLOR":
+                    renderColorInput(card, attribute, state);
+                    break;
+
+                default:
+                    console.warn("Unknown attribute type:", attribute.type);
+            }
+
+            attributeContainer.appendChild(card);
+        });
+    }
+
+    function renderTextInput(card, state) {
+        const input = document.createElement("input");
+        input.type = "text";
+        input.dataset.role = "text";
+        input.value = state.valueText || "";
+        input.placeholder = "Enter a value";
+
+        card.appendChild(input);
+    }
+
+    function renderNumberInput(card, attribute, state) {
+        const input = document.createElement("input");
+        input.type = "number";
+        input.step = "any";
+        input.dataset.role = "number";
+        input.value = state.valueNumber || "";
+
+        card.appendChild(input);
+
+        if (attribute.units.length > 0) {
+            const select = document.createElement("select");
+            select.dataset.role = "unit";
+
+            const emptyOption = document.createElement("option");
+            emptyOption.value = "";
+            emptyOption.textContent = "Select unit";
+            select.appendChild(emptyOption);
+
+            attribute.units.forEach(unit => {
+                const option = document.createElement("option");
+                option.value = unit.id;
+                option.textContent = `${unit.name} (${unit.symbol})`;
+
+                if (String(unit.id) === String(state.unitId)) {
+                    option.selected = true;
+                }
+
+                select.appendChild(option);
+            });
+
+            card.appendChild(select);
+        }
+    }
+
+    function renderChoiceInput(card, attribute, state) {
+        renderOptions(card, attribute, state);
+
+        if (attribute.allowOther) {
+            renderOtherInputs(card, state.otherValues || []);
+        }
+    }
+
+    // COLOR supports predefined and custom HEX values independently of allowOther.
+    function renderColorInput(card, attribute, state) {
+        renderOptions(card, attribute, state);
+
+        const container = document.createElement("div");
+        container.dataset.role = "hex-container";
+
+        const label = document.createElement("label");
+        label.textContent = "Custom HEX colors";
+        container.appendChild(label);
+
+        const hexValues = state.valueHexes || [];
+
+        hexValues.forEach(value => {
+            addHexInput(container, value, attribute.multiSelect);
+        });
+
+        const addButton = document.createElement("button");
+        addButton.type = "button";
+        addButton.textContent = "Add HEX color";
+
+        // A single-select attribute can have only one HEX input.
+        if (!attribute.multiSelect && hexValues.length > 0) {
+            addButton.disabled = true;
+        }
+
+        addButton.addEventListener("click", () => {
+            addHexInput(container, "", attribute.multiSelect);
+            addButton.disabled = !attribute.multiSelect;
+        });
+
+        container.appendChild(addButton);
+        card.appendChild(container);
+    }
+
+    function addHexInput(container, value, multiSelect) {
+        const wrapper = document.createElement("div");
+        wrapper.className = "hex-input-row";
+
+        const input = document.createElement("input");
+        input.type = "color";
+        input.dataset.role = "hex";
+        input.value = value || "#000000";
+
+        const removeButton = document.createElement("button");
+        removeButton.type = "button";
+        removeButton.textContent = "Remove";
+
+        removeButton.addEventListener("click", () => {
+            wrapper.remove();
+
+            const card = container.closest(".attribute-card");
+            const addButton = container.querySelector('button');
+
+            if (addButton && !multiSelect) {
+                addButton.disabled = false;
+            }
+        });
+
+        // For single-select attributes, entering HEX clears predefined options.
+        input.addEventListener("input", () => {
+            if (!multiSelect && input.value.trim() !== "") {
+                const card = container.closest(".attribute-card");
+
+                card.querySelectorAll('[data-role="option"]').forEach(option => {
+                    option.checked = false;
+                });
+            }
+        });
+
+        wrapper.appendChild(input);
+        wrapper.appendChild(removeButton);
+
+        container.insertBefore(wrapper, container.lastChild);
+    }
+
+    function renderOptions(card, attribute, state) {
+        attribute.options.forEach(option => {
+            const label = document.createElement("label");
+
+            const input = document.createElement("input");
+            input.type = attribute.multiSelect ? "checkbox" : "radio";
+            input.name = `attribute-option-${attribute.id}`;
+            input.value = option.id;
+            input.dataset.role = "option";
+
+            if ((state.optionIds || []).map(String).includes(String(option.id))) {
+                input.checked = true;
+            }
+
+            input.addEventListener("change", () => {
+                if (attribute.type === "COLOR"
+                        && !attribute.multiSelect
+                        && input.checked) {
+
+                    const card = input.closest(".attribute-card");
+
+                    card.querySelectorAll('[data-role="hex"]').forEach(hexInput => {
+                        hexInput.value = "";
+                    });
+
+                    const addButton = card.querySelector(
+                        '[data-role="hex-container"] button'
+                    );
+
+                    if (addButton) {
+                        addButton.disabled = false;
+                    }
+                }
+            });
+
+            label.appendChild(input);
+
+            if (attribute.type === "COLOR" && option.colorHex) {
+                const swatch = document.createElement("span");
+                swatch.style.display = "inline-block";
+                swatch.style.width = "18px";
+                swatch.style.height = "18px";
+                swatch.style.backgroundColor = option.colorHex;
+                swatch.style.border = "1px solid #777";
+                swatch.style.margin = "0 5px";
+                label.appendChild(swatch);
+            }
+
+            label.appendChild(
+                document.createTextNode(option.value)
+            );
+
+            card.appendChild(label);
+            card.appendChild(document.createElement("br"));
+        });
+    }
+
+    function renderOtherInputs(card, values) {
+        const container = document.createElement("div");
+        container.dataset.role = "other-container";
+
+        const label = document.createElement("label");
+        label.textContent = "Other values";
+        container.appendChild(label);
+
+        values.forEach(value => {
+            addOtherInput(container, value);
+        });
+
+        const addButton = document.createElement("button");
+        addButton.type = "button";
+        addButton.textContent = "Add another value";
+
+        addButton.onclick = () => addOtherInput(container, "");
+
+        container.appendChild(addButton);
+        card.appendChild(container);
+    }
+
+    function addOtherInput(container, value) {
+        const input = document.createElement("input");
+        input.type = "text";
+        input.dataset.role = "other";
+        input.value = value;
+        input.placeholder = "Enter another value";
+
+        container.insertBefore(input, container.lastChild);
+        container.insertBefore(
+            document.createElement("br"),
+            container.lastChild
+        );
+    }
+
+    // Prepare DTO-compatible field names only for filled attributes.
+    // Empty optional attributes will not be submitted.
+    craftForm.addEventListener("submit", () => {
+        let index = 0;
+
+        document.querySelectorAll(".attribute-card").forEach(card => {
+            const id = card.dataset.attributeId;
+
+            const selectedOptions = Array.from(
+                card.querySelectorAll('[data-role="option"]:checked')
+            );
+
+            const otherInputs = Array.from(
+                card.querySelectorAll('[data-role="other"]')
+            ).filter(input => input.value.trim() !== "");
+
+            const textInput = card.querySelector('[data-role="text"]');
+            const numberInput = card.querySelector('[data-role="number"]');
+
+            const hexInputs = Array.from(
+                card.querySelectorAll('[data-role="hex"]')
+            ).filter(input => input.value.trim() !== "");
+
+            const unitInput = card.querySelector('[data-role="unit"]');
+
+            const hasValue =
+                selectedOptions.length > 0 ||
+                otherInputs.length > 0 ||
+                (textInput && textInput.value.trim() !== "") ||
+                (numberInput && numberInput.value !== "") ||
+                hexInputs.length > 0;
+
+            if (!hasValue) return;
+
+            const prefix = `attributeValues[${index}]`;
+
+            const attributeIdInput = document.createElement("input");
+            attributeIdInput.type = "hidden";
+            attributeIdInput.name = `${prefix}.attributeId`;
+            attributeIdInput.value = id;
+            card.appendChild(attributeIdInput);
+
+            selectedOptions.forEach(input => {
+                input.name = `${prefix}.optionIds`;
+            });
+
+            otherInputs.forEach((input, otherIndex) => {
+                input.name = `${prefix}.otherValues[${otherIndex}]`;
+            });
+
+            if (textInput) {
+                textInput.name = `${prefix}.valueText`;
+            }
+
+            if (numberInput) {
+                numberInput.name = `${prefix}.valueNumber`;
+            }
+
+            hexInputs.forEach((input, hexIndex) => {
+                input.name = `${prefix}.valueHexes[${hexIndex}]`;
+            });
+
+            if (unitInput && unitInput.value !== "") {
+                unitInput.name = `${prefix}.unitId`;
+            }
+
+            index++;
+        });
+    });
+
+    function addCategoryInput() {
+        const container = document.getElementById("new-category-container");
+
+        const wrapper = document.createElement("div");
+        wrapper.className = "new-category-input";
+
+        const input = document.createElement("input");
+        input.type = "text";
+        input.name = "newCategoryNames";
+        input.placeholder = "Enter a new category";
+
+        wrapper.appendChild(input);
+        container.appendChild(wrapper);
+    }
+
+    // Initial load: fetch common attributes and category-specific attributes.
+    renderSelectedCategories();
+
+    // Craft Images management
+    const imageInput = document.getElementById("images");
+    const imagePreview = document.getElementById("image-preview");
+
+    imageInput.addEventListener("change", function () {
+
+        imagePreview.innerHTML = "";
+
+        const files = Array.from(this.files);
+
+        if (files.length > 10) {
+            alert("You can upload a maximum of 10 images.");
+            this.value = "";
+            return;
+        }
+
+        files.forEach(file => {
+
+            const container = document.createElement("div");
+
+            const image = document.createElement("img");
+            image.src = URL.createObjectURL(file);
+            image.style.width = "120px";
+            image.style.margin = "5px";
+
+            const name = document.createElement("p");
+            name.textContent = file.name;
+
+            container.appendChild(image);
+            container.appendChild(name);
+
+            imagePreview.appendChild(container);
+        });
+    });
+
+    // Craft Parts management
+    const partsContainer = document.getElementById("parts-container");
+    const addPartButton = document.getElementById("add-part-button");
+
+    function addPartRow() {
+
+        const wrapper = document.createElement("fieldset");
+        wrapper.className = "part-card";
+
+        const legend = document.createElement("legend");
+        legend.textContent = "Part";
+
+        // Part Name
+        const nameLabel = document.createElement("label");
+        nameLabel.textContent = "Part Name";
+
+        const nameInput = document.createElement("input");
+        nameInput.type = "text";
+        nameInput.dataset.field = "name";
+        nameInput.maxLength = 150;
+        nameInput.required = true;
+        nameInput.placeholder = "Enter part name";
+
+        // Part Description
+        const descriptionLabel = document.createElement("label");
+        descriptionLabel.textContent = "Part Description";
+
+        const descriptionInput = document.createElement("textarea");
+        descriptionInput.dataset.field = "description";
+        descriptionInput.placeholder = "Describe this part (optional)";
+
+        // Remove button
+        const removeButton = document.createElement("button");
+        removeButton.type = "button";
+        removeButton.textContent = "Remove Part";
+
+        removeButton.addEventListener("click", function () {
+            wrapper.remove();
+            reindexPartRows();
+        });
+
+        wrapper.appendChild(legend);
+        wrapper.appendChild(nameLabel);
+        wrapper.appendChild(nameInput);
+        wrapper.appendChild(document.createElement("br"));
+
+        wrapper.appendChild(descriptionLabel);
+        wrapper.appendChild(descriptionInput);
+        wrapper.appendChild(document.createElement("br"));
+
+        wrapper.appendChild(removeButton);
+
+        partsContainer.appendChild(wrapper);
+
+        reindexPartRows();
+    }
+
+    function reindexPartRows() {
+
+        const partCards = partsContainer.querySelectorAll(".part-card");
+
+        partCards.forEach((card, index) => {
+
+            const nameInput = card.querySelector('[data-field="name"]');
+            const descriptionInput = card.querySelector('[data-field="description"]');
+
+            nameInput.name = `parts[${index}].name`;
+            descriptionInput.name = `parts[${index}].description`;
+
+            card.querySelector("legend").textContent = `Part ${index + 1}`;
+        });
+    }
+
+    addPartButton.addEventListener("click", addPartRow);
+
+    // Ensure correct indexes before form submission.
+    craftForm.addEventListener("submit", reindexPartRows);
+
+</script>
+</body>
+</html>

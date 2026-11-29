@@ -1,17 +1,51 @@
+
 <!DOCTYPE html>
-<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Indigenous Craft Platform</title>
 </head>
+
 <body>
-<h1>Welcome to Indigenous Craft Platform!</h1>
-<p>Discover and share handmade crafts.</p>
-<form th:action="@{/logout}" method="post">
-    <button type="submit" class="btn btn-danger">
-        Logout
-    </button>
-</form>
+
+<nav>
+    <h2>Indigenous Craft</h2>
+
+    <!-- Visible to authenticated users -->
+    <div sec:authorize="isAuthenticated()">
+
+        <a th:href="@{/crafts/my}">My Crafts</a>
+
+        <a th:href="@{/crafts/new}">Create Craft</a>
+
+        <form th:action="@{/logout}" method="post">
+            <button type="submit">Logout</button>
+        </form>
+
+    </div>
+
+    <!-- Visible to guests -->
+    <div sec:authorize="isAnonymous()">
+
+        <a th:href="@{/login}">Login</a>
+
+        <a th:href="@{/register}">Register</a>
+
+    </div>
+</nav>
+
+<hr>
+
+<main>
+    <h1>Discover Handmade Crafts</h1>
+
+    <p>
+        Explore unique handmade creations
+        and connect with craft enthusiasts.
+    </p>
+</main>
+
 </body>
 </html>

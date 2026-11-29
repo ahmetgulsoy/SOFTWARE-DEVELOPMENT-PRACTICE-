@@ -137,7 +137,7 @@ Defines the properties that can be used to describe crafts.
 | multi_select | BOOLEAN | |
 | allow_other | BOOLEAN | |
 | is_common | BOOLEAN | |
-| applicable_level | ENUM | CRAFT, PART, NULL |
+| applicable_level | ENUM | CRAFT, PART, BOTH | NOT NULL
 | is_active | BOOLEAN | |
 | sort_order | INT | |
 | created_at | DATETIME | |
@@ -166,12 +166,9 @@ Associates categories with applicable attribute definitions.
 
 | Column | Data Type | Constraints |
 |---|---|---|
-| category_id | BIGINT | PK, FK → CATEGORY.id |
-| attribute_id | BIGINT | PK, FK → ATTRIBUTE_DEFINITION.id |
-| applicable_level | ENUM | CRAFT, PART|
+| category_id | BIGINT | PK, FK → CATEGORY.id
+| attribute_id | BIGINT | PK, FK → ATTRIBUTE_DEFINITION.id
 
-An `applicable_level` field is added to identify whether a
-category-specific property applies at the Craft or Part level.
 
 #### UNIT
 
@@ -203,21 +200,16 @@ Stores values assigned to attribute definitions for individual crafts.
 | id | BIGINT | PK |
 | craft_id | BIGINT | FK → CRAFT.id |
 | attribute_id | BIGINT | FK → ATTRIBUTE_DEFINITION.id |
+| option_id | BIGINT | FK → ATTRIBUTE_OPTION.id, NULL
 | value_text | STRING | |
 | value_number | DECIMAL | |
 | value_hex | STRING | |
 | unit_id | BIGINT | FK → UNIT.id, NULL |
 
+UNIQUE (craft_id, option_id)
+
 The value columns support different attribute types. The optional `unit_id` associates a value with its measurement unit when applicable.
 
-#### CRAFT_ATTRIBUTE_OPTION
-
-Associates crafts with selected predefined attribute options.
-
-| Column | Data Type | Constraints |
-|---|---|---|
-| craft_id | BIGINT | PK, FK → CRAFT.id |
-| option_id | BIGINT | PK, FK → ATTRIBUTE_OPTION.id |
 
 ### 2.4 User Interaction
 
@@ -311,25 +303,78 @@ is therefore not required.
 ### 3.2 PART_PROPERTY
 
 Stores property values assigned to individual Craft Parts.
+#### Columns
 
-  Column          Data Type   Constraints
-  --------------- ----------- ------------------------------------
-  id              BIGINT      PK
-  craft_part_id   BIGINT      FK → CRAFT_PART.id
-  attribute_id    BIGINT      FK → ATTRIBUTE_DEFINITION.id, NULL
-  custom_name     STRING      NULL
-  value           TEXT        
-  unit_id         BIGINT      FK → UNIT.id, NULL
-  created_at      DATETIME    
+  -----------------------------------------------------------------------------------
+  Column            Data Type         Constraints                  Description
+  ----------------- ----------------- ---------------------------- ------------------
+  `id`              BIGINT            PK                           Unique identifier
 
-Rules: - A Part property may reference an existing shared attribute
-definition or represent a custom property. - Exactly one of
-`attribute_id` and `custom_name` must be populated. - Custom properties
-remain local to the relevant Part unless separately reviewed and
-approved for inclusion in the shared attribute catalog. - Part
-properties support a single value in Phase 1. - Predefined option lists
-and multi-selection are not supported for Part properties in Phase 1. -
-`unit_id` is optional and is used when a property requires a unit.
+  `craft_part_id`   BIGINT            FK → `CRAFT_PART.id`, NOT    Part that owns the
+                                      NULL                         property value
+
+  `attribute_id`    BIGINT            FK →                         Shared attribute
+                                      `ATTRIBUTE_DEFINITION.id`,   definition
+                                      NOT NULL                     
+
+  `option_id`       BIGINT            FK → `ATTRIBUTE_OPTION.id`,  Selected
+                                      NULL                         predefined option,
+                                                                   when applicable
+
+  `value_text`      VARCHAR / TEXT    NULL                         Text value or
+                                                                   custom value for
+                                                                   an existing
+                                                                   attribute
+
+  `value_number`    DECIMAL           NULL                         Numeric value
+
+  `value_hex`       VARCHAR(7)        NULL                         Custom HEX color
+                                                                   value
+                                                                   (e.g. `#B8732A`)
+
+  `unit_id`         BIGINT            FK → `UNIT.id`, NULL         Selected unit for
+                                                                   a numeric value
+
+  `created_at`      DATETIME                                       Record creation
+                                                                   timestamp
+  -----------------------------------------------------------------------------------
+
+#### Rules
+
+-   Each property value belongs to exactly one `CRAFT_PART`.
+-   Each Part property must reference an existing shared attribute
+    through `attribute_id`. Phase 1 does not support user-defined
+    property names; therefore, there is no `custom_name` column.
+-   Predefined choices are reused from `ATTRIBUTE_OPTION`. A selected
+    predefined option is stored as a separate `PART_PROPERTY` row with
+    `option_id` populated.
+-   For a predefined option row, `value_text`, `value_number`, and
+    `value_hex` are NULL.
+-   For a value that is not present in the predefined options,
+    `option_id` is NULL and the value is stored in the appropriate typed
+    column:
+    -   `value_text` for TEXT values and custom values entered for an
+        existing CHOICE attribute when `allow_other` is enabled.
+    -   `value_number` for NUMBER values.
+    -   `value_hex` for custom COLOR values.
+-   For a multi-select attribute, each selected predefined option is
+    stored in a separate row. Multiple rows may therefore share the same
+    `craft_part_id` and `attribute_id`.
+-   When `allow_other` is enabled for a CHOICE attribute, a user-entered
+    value can be stored in an additional row with `attribute_id`
+    populated, `option_id` NULL, and `value_text` populated. The custom
+    value remains associated with the existing attribute; it does not
+    create a new property definition.
+-   For non-option values, exactly one of `value_text`, `value_number`,
+    or `value_hex` should be populated.
+-   `unit_id` is optional and is used for NUMBER attributes when a unit
+    is applicable.
+-   The selected `option_id` must belong to the same attribute
+    referenced by `attribute_id`. This relationship must be validated by
+    the application or enforced with an appropriate database constraint.
+-   A uniqueness constraint on (`craft_part_id`, `option_id`) should
+    prevent the same predefined option from being selected more than
+    once for the same Part.
 
 ### 3.2 PART_IMAGE
 
