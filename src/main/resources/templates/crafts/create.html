@@ -4,6 +4,18 @@
 <head>
     <meta charset="UTF-8">
     <title>Create Craft</title>
+
+    <link rel="stylesheet"
+          th:href="@{/css/craft-location.css}">
+
+    <link rel="stylesheet"
+          href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+          integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
+          crossorigin=""/>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+            integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
+            crossorigin=""></script>
 </head>
 <body>
 
@@ -28,6 +40,47 @@
         <label>Backstory</label>
         <textarea th:field="*{backstory}"></textarea>
     </div>
+
+    <div class="location-search-container">
+
+        <label for="location-search">
+            Search for a location
+        </label>
+
+        <input type="text"
+               id="location-search"
+               placeholder="e.g. Perugia, Italy"
+               autocomplete="off">
+
+        <div id="location-search-results"></div>
+
+        <p id="location-search-status"></p>
+
+    </div>
+
+    <hr>
+
+    <h3>Craft Location</h3>
+
+    <p>Select the location where this craft was created or is associated with.</p>
+
+    <div id="craft-map" style="height: 400px; width: 100%;"></div>
+
+    <input type="hidden"
+           id="latitude"
+           name="latitude">
+
+    <input type="hidden"
+           id="longitude"
+           name="longitude">
+
+    <button type="button" id="clear-location-button">
+        Clear Location
+    </button>
+
+    <p id="location-coordinates">
+        No location selected.
+    </p>
 
     <hr>
 
@@ -768,5 +821,6 @@
     craftForm.addEventListener("submit", reindexPartRows);
 
 </script>
+<script th:src="@{/js/craft-location.js}"></script>
 </body>
 </html>
