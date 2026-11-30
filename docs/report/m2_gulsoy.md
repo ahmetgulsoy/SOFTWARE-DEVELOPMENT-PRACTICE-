@@ -32,6 +32,9 @@ The main objective of this milestone was to implement a working application cove
 | Pre-release | https://github.com/ahmetgulsoy/SOFTWARE-DEVELOPMENT-PRACTICE-/releases/tag/v0.2.0|
 | Demo Video | https://drive.google.com/file/d/1jbLhGrH53gg5d292y3mXvi8iPk8uCyew/view?usp=sharing |
 
+**API documentation note:** API endpoints and their usage are documented in the repository's Markdown API documentation. Interactive Swagger UI / OpenAPI documentation has not yet been integrated into the application.
+
+
 ## 3. Implementation Summary
 
 The following functionality has been implemented during this milestone.
