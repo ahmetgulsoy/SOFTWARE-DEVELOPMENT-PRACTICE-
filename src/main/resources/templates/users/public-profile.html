@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:text="${(profile.user == null ? 'Profile unavailable' : profile.user.displayName) + ' | Indigenous Craft'}">Public Profile</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+<body class="app-body">
+<nav th:replace="~{fragments/layout :: navbar('profile')}"></nav>
+
+<main class="container app-main py-4 py-lg-5">
+    <section class="section-card" th:if="${profile.user == null}">
+        <h1>Profile unavailable</h1>
+        <p th:if="${profile.deactivated}">This account is currently deactivated.</p>
+        <p th:unless="${profile.deactivated}">This profile is currently unavailable.</p>
+        <a class="btn btn-primary" th:href="@{/discovery}">Back to Discovery</a>
+    </section>
+
+    <th:block th:if="${profile.user != null}">
+        <header class="page-heading">
+            <a class="small text-decoration-none" th:href="@{/discovery}">Back to Discovery</a>
+            <h1 class="mt-2" th:text="${profile.user.displayName}"></h1>
+            <ul class="list-unstyled d-flex flex-wrap gap-3 mb-0" aria-label="Profile statistics">
+                <li><strong th:text="${profile.crafts.totalElements}">0</strong> Crafts</li>
+                <li>
+                    <a th:if="${signedIn}" th:href="@{/users/{id}/followers(id=${profile.user.id})}">
+                        <strong data-follower-count aria-live="polite" th:text="${followCounts.followers}">0</strong> Followers
+                    </a>
+                    <span th:unless="${signedIn}">
+                        <strong data-follower-count th:text="${followCounts.followers}">0</strong> Followers
+                    </span>
+                </li>
+                <li>
+                    <a th:if="${signedIn}" th:href="@{/users/{id}/following(id=${profile.user.id})}">
+                        <strong th:text="${followCounts.following}">0</strong> Following
+                    </a>
+                    <span th:unless="${signedIn}">
+                        <strong th:text="${followCounts.following}">0</strong> Following
+                    </span>
+                </li>
+            </ul>
+            <a th:unless="${signedIn}" class="btn btn-outline-primary mt-3" th:href="@{/register}">Follow</a>
+            <div th:if="${followAction != null}" class="mt-3">
+                <button type="button" class="btn btn-outline-primary"
+                        th:attr="data-follow-url=@{/users/{id}/follow(id=${profile.user.id})},
+                                 data-following=${followAction.following},
+                                 data-csrf-header=${_csrf.headerName},data-csrf-token=${_csrf.token}"
+                        th:text="${followAction.following ? 'Unfollow' : 'Follow'}">Follow</button>
+                <p data-follow-message role="status" class="text-danger mb-0"></p>
+            </div>
+        </header>
+        <section class="section-card" aria-labelledby="published-crafts-heading">
+            <h2 id="published-crafts-heading" class="section-heading">Published Crafts</h2>
+            <p class="text-muted mb-0" th:if="${profile.crafts.totalElements == 0}">No published crafts yet.</p>
+            <p class="text-muted mb-0" th:if="${profile.crafts.empty and profile.crafts.totalElements > 0}">
+                No crafts on this page.
+                <a th:href="@{/users/{id}(id=${profile.user.id})}">Go to first page</a>
+            </p>
+            <div class="row row-cols-2 row-cols-lg-4 g-3" th:unless="${profile.crafts.empty}">
+                <div class="col" th:each="craft : ${profile.crafts.content}">
+                    <article th:replace="~{fragments/craft-card :: card(${craft})}"></article>
+                </div>
+            </div>
+            <nav class="d-flex gap-2 mt-4" aria-label="Published craft pages"
+                 th:if="${!profile.crafts.empty and profile.crafts.totalPages > 1}">
+                <a class="btn btn-outline-primary" th:if="${profile.crafts.hasPrevious()}"
+                   th:href="@{/users/{id}(id=${profile.user.id},page=${profile.crafts.number - 1})}">Previous</a>
+                <a class="btn btn-outline-primary" th:if="${profile.crafts.hasNext()}"
+                   th:href="@{/users/{id}(id=${profile.user.id},page=${profile.crafts.number + 1})}">Next</a>
+            </nav>
+        </section>
+    </th:block>
+</main>
+
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+<script th:if="${followAction != null}" th:src="@{/js/profile-follow.js}" defer></script>
+</body>
+</html>

@@ -6,6 +6,7 @@ import com.indigenouscraft.entity.User;
 import com.indigenouscraft.repository.CraftRepository;
 import org.springframework.stereotype.Service;
 import java.util.List;
+import java.util.ArrayList;
 import jakarta.persistence.EntityNotFoundException;
 import org.springframework.security.access.AccessDeniedException;
 import com.indigenouscraft.repository.CategoryRepository;
@@ -25,16 +26,19 @@ public class CraftService {
     private final CategoryRepository categoryRepository;
     private final CraftAttributeValueService craftAttributeValueService;
     private final CraftPartService craftPartService;
+    private final PartPropertyService partPropertyService;
 
     public CraftService(CraftRepository craftRepository,
                         CategoryRepository categoryRepository,
                         CraftAttributeValueService craftAttributeValueService,
-                        CraftPartService craftPartService) {
+                        CraftPartService craftPartService,
+                        PartPropertyService partPropertyService) {
 
         this.craftRepository = craftRepository;
         this.categoryRepository = categoryRepository;
         this.craftAttributeValueService = craftAttributeValueService;
         this.craftPartService = craftPartService;
+        this.partPropertyService = partPropertyService;
 
     }
 
@@ -60,11 +64,14 @@ public class CraftService {
         // Save Parts associated with the Craft.
         if (request.getParts() != null) {
             for (CraftPartRequest partRequest : request.getParts()) {
-                craftPartService.createPart(
+                CraftPart savedPart = craftPartService.createPart(
                         savedCraft.getId(),
                         partRequest.getName(),
                         partRequest.getDescription()
                 );
+                partRequest.setId(savedPart.getId());
+                partPropertyService.syncValues(savedPart,
+                        new ArrayList<>(savedCraft.getCategories()), partRequest.getAttributeValues(), true);
             }
         }
         return savedCraft;
@@ -140,21 +147,28 @@ public class CraftService {
                 if (partRequest.getId() == null) {
 
                     // Create a new Part
-                    craftPartService.createPart(
+                    CraftPart createdPart = craftPartService.createPart(
                             craft.getId(),
                             partRequest.getName(),
                             partRequest.getDescription()
                     );
+                    partRequest.setId(createdPart.getId());
+                    partPropertyService.syncValues(createdPart,
+                            new ArrayList<>(craft.getCategories()), partRequest.getAttributeValues(),
+                            partRequest.isPropertiesSubmitted());
 
                 } else {
 
                     // Update an existing Part
-                    craftPartService.updatePart(
+                    CraftPart updatedPart = craftPartService.updatePart(
                             craft.getId(),
                             partRequest.getId(),
                             partRequest.getName(),
                             partRequest.getDescription()
                     );
+                    partPropertyService.syncValues(updatedPart,
+                            new ArrayList<>(craft.getCategories()), partRequest.getAttributeValues(),
+                            partRequest.isPropertiesSubmitted());
 
                     submittedPartIds.add(partRequest.getId());
                 }
@@ -177,7 +191,8 @@ public class CraftService {
     public Craft getActiveCraftById(Long craftId) {
         return craftRepository.findActiveById(craftId)
                 .orElseThrow(() ->
-                        new EntityNotFoundException("Craft not found"));
+                        new org.springframework.web.server.ResponseStatusException(
+                                org.springframework.http.HttpStatus.NOT_FOUND, "Craft not found"));
     }
 
     public void deactivateCraft(Long craftId, User user) {

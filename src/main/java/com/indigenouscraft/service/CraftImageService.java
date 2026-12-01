@@ -33,6 +33,32 @@ public class CraftImageService {
         this.imageStorageService = imageStorageService;
     }
 
+    @Transactional(readOnly = true)
+    public List<CraftImage> getImagesForCraft(Long craftId) {
+        return craftImageRepository.findByCraftIdOrderByPositionAsc(craftId);
+    }
+
+    @Transactional
+    public void deleteImage(Long craftId, Long imageId, Long userId) {
+        craftRepository.findByIdAndUser_Id(craftId, userId)
+                .orElseThrow(() -> new EntityNotFoundException(
+                        "Craft not found or access denied."));
+
+        CraftImage image = craftImageRepository.findByIdAndCraftId(imageId, craftId)
+                .orElseThrow(() -> new EntityNotFoundException("Craft image not found."));
+
+        craftImageRepository.delete(image);
+        craftImageRepository.flush();
+
+        imageStorageService.delete(image.getStorageKey());
+
+        List<CraftImage> remainingImages =
+                craftImageRepository.findByCraftIdOrderByPositionAsc(craftId);
+        for (int index = 0; index < remainingImages.size(); index++) {
+            remainingImages.get(index).setPosition(index + 1);
+        }
+    }
+
     @Transactional
     public List<CraftImage> uploadImages(
             Long craftId,

@@ -74,6 +74,12 @@ public class AttributeDefinitionService {
             }
         }
 
-        return new ArrayList<>(attributes.values());
+        return attributes.values().stream()
+                .sorted(java.util.Comparator
+                        .comparing(AttributeDefinition::getSortOrder,
+                                java.util.Comparator.nullsLast(Integer::compareTo))
+                        .thenComparing(AttributeDefinition::getId,
+                                java.util.Comparator.nullsLast(Long::compareTo)))
+                .toList();
     }
 }

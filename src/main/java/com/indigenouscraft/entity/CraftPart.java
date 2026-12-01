@@ -1,6 +1,8 @@
 package com.indigenouscraft.entity;
 
 import jakarta.persistence.*;
+import java.util.ArrayList;
+import java.util.List;
 import java.time.LocalDateTime;
 
 @Entity
@@ -26,6 +28,13 @@ public class CraftPart {
 
     @Column(nullable = false, updatable = false)
     private LocalDateTime createdAt;
+
+    @OneToMany(mappedBy = "craftPart", cascade = CascadeType.ALL, orphanRemoval = true)
+    @OrderBy("position ASC")
+    private List<PartImage> images = new ArrayList<>();
+
+    @OneToMany(mappedBy = "craftPart", cascade = CascadeType.ALL, orphanRemoval = true)
+    private List<PartProperty> properties = new ArrayList<>();
 
     @PrePersist
     protected void onCreate() {
@@ -81,4 +90,9 @@ public class CraftPart {
     public void setCreatedAt(LocalDateTime createdAt) {
         this.createdAt = createdAt;
     }
+
+    public List<PartImage> getImages() { return images; }
+    public void setImages(List<PartImage> images) { this.images = images; }
+    public List<PartProperty> getProperties() { return properties; }
+    public void setProperties(List<PartProperty> properties) { this.properties = properties; }
 }

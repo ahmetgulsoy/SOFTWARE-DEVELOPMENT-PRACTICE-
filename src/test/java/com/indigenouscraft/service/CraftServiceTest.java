@@ -37,6 +37,9 @@ class CraftServiceTest {
     @Mock
     private CraftPartService craftPartService;
 
+    @Mock
+    private PartPropertyService partPropertyService;
+
     @InjectMocks
     private CraftService craftService;
 
@@ -63,6 +66,10 @@ class CraftServiceTest {
         request.setDescription("A handmade sculpture");
         request.setParts(List.of(createPartRequest(null, "Base")));
 
+        CraftPart savedPart = new CraftPart();
+        savedPart.setId(10L);
+        when(craftPartService.createPart(100L, "Base", null)).thenReturn(savedPart);
+
         when(craftRepository.save(any(Craft.class)))
                 .thenAnswer(invocation -> {
                     Craft savedCraft = invocation.getArgument(0);
@@ -80,6 +87,9 @@ class CraftServiceTest {
         verify(craftRepository).save(any(Craft.class));
         verify(craftAttributeValueService).syncValues(savedCraft, null);
         verify(craftPartService).createPart(100L, "Base", null);
+        verify(partPropertyService).syncValues(
+                savedPart, List.of(), request.getParts().getFirst().getAttributeValues(), true);
+        assertEquals(10L, request.getParts().getFirst().getId());
     }
 
     @Test
@@ -109,6 +119,11 @@ class CraftServiceTest {
         when(craftPartService.getPartsByCraftId(100L))
                 .thenReturn(List.of(existingPart, removedPart));
 
+        CraftPart createdPart = new CraftPart();
+        createdPart.setId(30L);
+        when(craftPartService.updatePart(100L, 10L, "Updated Base", null)).thenReturn(existingPart);
+        when(craftPartService.createPart(100L, "New Part", null)).thenReturn(createdPart);
+
         when(craftRepository.save(craft)).thenReturn(craft);
 
         // Act
@@ -126,6 +141,13 @@ class CraftServiceTest {
         );
 
         verify(craftPartService).deletePart(100L, 20L);
+
+        for (CraftPart part : List.of(existingPart, createdPart)) {
+            CraftPartRequest submittedPart = part == existingPart ? request.getParts().getFirst() : request.getParts().getLast();
+            verify(partPropertyService).syncValues(
+                    part, List.of(), submittedPart.getAttributeValues(), submittedPart.isPropertiesSubmitted());
+        }
+        assertEquals(30L, request.getParts().getLast().getId());
 
         verify(craftRepository).save(craft);
     }

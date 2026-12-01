@@ -17,6 +17,6 @@ public interface CraftRepository extends JpaRepository<Craft, Long> {
     @Query("SELECT c FROM Craft c WHERE c.isActive = true ORDER BY c.createdAt DESC")
     List<Craft> findAllActive();
 
-    @Query("SELECT c FROM Craft c WHERE c.id = :id AND c.isActive = true")
+    @Query("SELECT c FROM Craft c JOIN FETCH c.user WHERE c.id = :id AND c.isActive = true")
     Optional<Craft> findActiveById(@Param("id") Long id);
 }

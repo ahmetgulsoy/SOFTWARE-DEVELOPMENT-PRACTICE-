@@ -63,7 +63,7 @@ Visitors discover crafts and public profiles. Registered users publish crafts, f
 - **FR-02 Verification:** New accounts require email verification before full authenticated participation.
 - **FR-03 Authentication:** Users log in, log out and request password reset.
 - **FR-04 Profile:** Registered users view/edit their own profile.
-- **FR-05 Account deletion:** Crafts/comments remain under “Deleted user”; follow relationships are removed; re-registration does not relink old content.
+- **FR-05 Account Deactivation:** Users shall be able to deactivate their own accounts. Deactivated accounts and their associated crafts and comments shall remain stored in the system, preserving their original ownership relationships. Admins shall be able to reactivate deactivated accounts.
 - **FR-06 Browse:** Guests and registered users browse visible crafts and view details.
 - **FR-07 Public profiles:** Public profiles and follower/following counts are visible; guests cannot see the corresponding account lists.
 - **FR-08 Craft creation:** Registered users create crafts with title, description, optional Backstory, images, tags, one or more categories, properties and optional craft-origin location. A Craft may also contain multiple Parts, which can be added and managed separately.
@@ -76,7 +76,7 @@ Visitors discover crafts and public profiles. Registered users publish crafts, f
 - **FR-15 Dynamic properties:** Category-specific properties appear according to the selected categories and their applicable level. For multiple selected categories, the system shows the union of applicable properties without duplicates. This applies independently to Craft-level and Part-level properties.
 - **FR-16 Admin property management:** Admin creates/manages properties, sets their scope as Common or Category-specific, defines their applicable level (Craft or Part) when Common, and associates Category-specific properties with one or more categories and their applicable levels.
 - **FR-17 Contextual help:** Property values may have short descriptions; where present, the UI provides help such as an info icon or equivalent for both Craft and Part properties.
-- **FR-18 Color:** Color is represented by a name and HEX code and displayed with a visual swatch. The platform provides an initial set of basic colors. Users can submit a new color suggestion with a name and HEX code for Admin review. Color groups are not required for Phase 1. Color properties may be used at the Craft or Part level according to their applicable configuration.
+- **FR-18 Color:** Users can select predefined colors from the color catalog or specify custom colors by entering a HEX code. Colors are displayed with a visual swatch. Color properties may be used at the Craft or Part level according to their applicable configuration. Color groups are not required for Phase 1. 
 - **FR-19 Backstory:** Optional free-text Backstory is separate from Description and captures narrative, cultural context, origin story or making story.
 - **FR-20 Global search:** Case-insensitive search covers title, description, Backstory, tags, category, structured property values and used free-text values.
 - **FR-21 Advanced filters:** FAdvanced filters:** Filters are category-aware: show common properties and properties applicable to selected categories. Property availability shall respect whether the property applies at the Craft or Part level.
@@ -88,8 +88,8 @@ Visitors discover crafts and public profiles. Registered users publish crafts, f
 - **FR-27 Reporting:** Registered users report crafts, comments and users with a reason and optional details.
 - **FR-28 Report visibility:** Reported crafts remain visible during review unless Admin acts. Automatic hiding by report-count threshold is out of scope.
 - **FR-29 Metadata requests:** Users suggest new master-data values or request a property; Admin reviews/manages requests. Users may also suggest custom properties created for individual Crafts or Parts for potential inclusion in the shared attribute catalog.
-- **FR-30 Moderation:** Admin can deactivate accounts and crafts. Deactivation retains records. Reactivation may be supported by Admin; if implemented, it restores the item/account subject to normal rules.
-- **FR-31 Deactivated accounts:** Deactivated accounts cannot perform authenticated actions.
+- **FR-30 Moderation:** Admins shall be able to deactivate and reactivate user accounts and crafts. Deactivation shall retain existing records and their associated relationships.
+- **FR-31 Deactivated accounts:** Deactivated users shall not be able to log in or perform authenticated actions until their accounts are reactivated by an Admin.
 - **FR-32 Deactivated crafts:** Deactivated crafts do not appear in normal public browsing, search or timelines.
 - **FR-33 Comment moderation:** Admin can delete comments.
 - **FR-34 Dashboard:** Admin views total registered users, active users for the selected period, new crafts by day/week/month, and pending/resolved/rejected report counts.
@@ -127,7 +127,7 @@ Use a many-to-many relationship between Category and Property. One craft can hav
 
 ### 4.3 Color Strategy
 
-Each color has a name and HEX code and is shown with a visual swatch (e.g. Crimson / `#DC143C`). Admin provides an initial list of basic colors. Users may submit a new color suggestion by providing its name and HEX code; Admin approves or rejects the suggestion before it becomes available as shared master data. Color groups are not required in Phase 1. Crafts should reference a shared color record rather than duplicate color names and codes as free text.
+The platform provides a predefined color catalog containing color names and HEX codes. Users can select colors from the catalog or enter custom HEX codes when the desired color is not available. Both predefined and custom colors are displayed with visual swatches. Color groups are not required for Phase 1.
 
 ### 4.4 Master-Data Removal
 
@@ -137,9 +137,11 @@ Each color has a name and HEX code and is shown with a visual swatch (e.g. Crims
 
 ### 4.5 Account and Content Retention
 
-- Admin deactivation is a moderation action that retains records and may be reversible.
-- User-initiated account deletion is distinct: crafts/comments remain under “Deleted user”, follow relationships are removed and re-registration does not relink historical content.
-- Deactivated accounts cannot perform authenticated actions; deactivated crafts are excluded from public discovery.
+- Both user-initiated and Admin-initiated account deactivation shall retain the user account and its associated records.
+- Crafts and comments shall retain their original ownership relationships.
+- Admins shall be able to reactivate deactivated accounts.
+- Deactivated accounts cannot perform authenticated actions.
+- Deactivated crafts are excluded from public discovery.
 
 ---
 
@@ -155,7 +157,7 @@ Each color has a name and HEX code and is shown with a visual swatch (e.g. Crims
 | NFR-06 Maintainability | Admin-managed data should allow category/property associations to change without code changes for each association. |
 | NFR-07 Logging | Minimal operational/error logging is required; detailed audit logging is not required for Phase 1. |
 | NFR-08 Color usability | Do not rely on color alone; expose a name alongside the swatch. |
-| NFR-09 Image handling | Validate image format and size; store image files outside the relational database and keep references/metadata in the database. |
+| NFR-09 Image handling | Validate image format and size; store Craft and Part image files in Cloudinary and maintain image references and metadata in the relational database. |
 
 ---
 
@@ -174,14 +176,10 @@ Each color has a name and HEX code and is shown with a visual swatch (e.g. Crims
 
 | Decision | Next action |
 | --- | --- |
-| Object storage provider | Select an object storage provider and configure access/delivery during system design; the provider must support direct device uploads through the application flow. |
-| Color catalog | Define the initial basic-color list and the Admin workflow for reviewing user color suggestions. |
 | Traffic profile | Clarify expected visitors/concurrent users and define a repeatable performance test. |
 | Dashboard metrics | Use successful login events to count distinct active users in daily, weekly and monthly periods; define the exact reporting window in implementation. Visitor tracking is out of scope. |
 | Map/email providers | Select options appropriate to scope and deployment. |
 | Performance test profile | Define representative data volume and concurrency for verifying the 3-second response-time target. |
-| Reactivation behavior | Decide during design whether Admin reactivation will be included in Phase 1; deactivation and record retention are required. |
-
 ---
 
 ## 8. Validation and Acceptance

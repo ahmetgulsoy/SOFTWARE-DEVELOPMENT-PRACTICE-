@@ -4,9 +4,12 @@
 <head>
     <meta charset="UTF-8">
     <title>Create Craft</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" th:href="@{/css/app.css}">
 
     <link rel="stylesheet"
-          th:href="@{/css/craft-location.css}">
+          th:href="@{/js/css/craft-location.css}">
 
     <link rel="stylesheet"
           href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
@@ -17,15 +20,24 @@
             integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
             crossorigin=""></script>
 </head>
-<body>
+<body class="app-body">
+<nav th:replace="~{fragments/layout :: navbar('create-craft')}"></nav>
 
-<h1>Create a Craft</h1>
+<main class="container app-main py-4 py-lg-5">
+<header class="page-heading">
+    <h1>Create a Craft</h1>
+    <p>Add your craft details, images, categories and properties.</p>
+</header>
 
-<form th:action="@{/crafts}"
+<form id="craft-create-form" th:action="@{/crafts}"
       th:object="${craftRequest}"
+      th:attr="data-part-attributes-url=@{/crafts/part-attributes}"
+      class="craft-form"
       method="post"
       enctype="multipart/form-data">
 
+    <section>
+    <h2>Craft Details</h2>
     <div>
         <label>Title</label>
         <input type="text" th:field="*{title}" required>
@@ -40,7 +52,10 @@
         <label>Backstory</label>
         <textarea th:field="*{backstory}"></textarea>
     </div>
+    </section>
 
+    <section>
+    <h2>Craft Origin</h2>
     <div class="location-search-container">
 
         <label for="location-search">
@@ -57,10 +72,6 @@
         <p id="location-search-status"></p>
 
     </div>
-
-    <hr>
-
-    <h3>Craft Location</h3>
 
     <p>Select the location where this craft was created or is associated with.</p>
 
@@ -82,9 +93,10 @@
         No location selected.
     </p>
 
-    <hr>
+    </section>
 
-    <h3>Craft Images</h3>
+    <section>
+    <h2>Craft Images</h2>
 
     <label for="images">Select Images</label>
 
@@ -97,9 +109,11 @@
     <p>Maximum 10 images. JPEG and PNG only. Maximum 5 MB per image.</p>
 
     <div id="image-preview"></div>
+    </section>
 
     <!-- Category Selection -->
-    <h3>Categories</h3>
+    <section>
+    <h2>Categories</h2>
 
     <label for="category-search">Search existing categories</label>
     <input type="text"
@@ -131,10 +145,8 @@
     <h4>Selected Categories</h4>
     <div id="selected-categories"></div>
 
-    <hr>
-
     <!-- New Categories -->
-    <h3>Add New Categories</h3>
+    <h3 class="h6 mt-4">Add New Categories</h3>
 
     <div id="new-category-container">
         <div class="new-category-input">
@@ -147,18 +159,18 @@
     <button type="button" onclick="addCategoryInput()">
         Add Another Category
     </button>
+    </section>
 
-    <hr>
-
-    <h3>Dynamic Attributes</h3>
+    <section>
+    <h2>Craft Properties</h2>
 
     <div id="dynamic-attributes">
         <p>Select a category to see its attributes.</p>
     </div>
+    </section>
 
-    <hr>
-
-    <h3>Craft Parts</h3>
+    <section>
+    <h2>Craft Parts</h2>
 
     <p>Add the individual parts that make up this craft. This section is optional.</p>
 
@@ -169,12 +181,15 @@
     <button type="button" id="add-part-button">
         Add Part
     </button>
+    </section>
 
-    <hr>
-
-    <button type="submit">Create Craft</button>
+    <div class="craft-actions justify-content-end">
+        <button type="submit">Create Craft</button>
+        <a class="btn btn-outline-secondary" th:href="@{/crafts/my}">Cancel</a>
+    </div>
 
 </form>
+</main>
 
 <script th:inline="javascript">
 
@@ -185,7 +200,7 @@
     const selectedContainer = document.getElementById("selected-categories");
     const hiddenContainer = document.getElementById("selected-category-inputs");
     const attributeContainer = document.getElementById("dynamic-attributes");
-    const craftForm = document.querySelector("form");
+    const craftForm = document.getElementById("craft-create-form");
 
     const categoryData = Array.from(
         document.querySelectorAll(".category-option")
@@ -238,6 +253,7 @@
         });
 
         loadDynamicAttributes();
+        window.dispatchEvent(new Event("craft-categories-changed"));
     }
 
     function renderSearchResults() {
@@ -710,20 +726,34 @@
     // Craft Images management
     const imageInput = document.getElementById("images");
     const imagePreview = document.getElementById("image-preview");
+    const selectedCraftImages = [];
 
     imageInput.addEventListener("change", function () {
+        const selectedFiles = Array.from(this.files);
+        const transfer = new DataTransfer();
+        selectedCraftImages.forEach(file => transfer.items.add(file));
+        selectedFiles.forEach(file => {
+            if (!selectedCraftImages.some(existing =>
+                existing.name === file.name && existing.size === file.size &&
+                existing.lastModified === file.lastModified)) {
+                transfer.items.add(file);
+            }
+        });
 
-        imagePreview.innerHTML = "";
-
-        const files = Array.from(this.files);
-
-        if (files.length > 10) {
+        if (transfer.files.length > 10) {
             alert("You can upload a maximum of 10 images.");
-            this.value = "";
+            const previousSelection = new DataTransfer();
+            selectedCraftImages.forEach(file => previousSelection.items.add(file));
+            this.files = previousSelection.files;
             return;
         }
 
-        files.forEach(file => {
+        selectedCraftImages.splice(0, selectedCraftImages.length,
+            ...Array.from(transfer.files));
+        this.files = transfer.files;
+        imagePreview.innerHTML = "";
+
+        Array.from(this.files).forEach((file, index) => {
 
             const container = document.createElement("div");
 
@@ -735,8 +765,21 @@
             const name = document.createElement("p");
             name.textContent = file.name;
 
+            const removeButton = document.createElement("button");
+            removeButton.type = "button";
+            removeButton.textContent = "Remove photo";
+            removeButton.addEventListener("click", function () {
+                selectedCraftImages.splice(index, 1);
+                const updatedFiles = new DataTransfer();
+                selectedCraftImages.forEach(selectedFile =>
+                    updatedFiles.items.add(selectedFile));
+                imageInput.files = updatedFiles.files;
+                imageInput.dispatchEvent(new Event("change"));
+            });
+
             container.appendChild(image);
             container.appendChild(name);
+            container.appendChild(removeButton);
 
             imagePreview.appendChild(container);
         });
@@ -773,6 +816,26 @@
         descriptionInput.dataset.field = "description";
         descriptionInput.placeholder = "Describe this part (optional)";
 
+        const propertiesSubmitted = document.createElement("input");
+        propertiesSubmitted.type = "hidden";
+        propertiesSubmitted.dataset.field = "propertiesSubmitted";
+        propertiesSubmitted.value = "false";
+
+        const propertyContainer = document.createElement("div");
+        propertyContainer.className = "part-attributes";
+
+        const imageLabel = document.createElement("label");
+        imageLabel.textContent = "Part photos (maximum 5)";
+
+        const imageInput = document.createElement("input");
+        imageInput.type = "file";
+        imageInput.dataset.field = "imageFiles";
+        imageInput.accept = "image/jpeg,image/png";
+        imageInput.multiple = true;
+
+        const imagePreview = document.createElement("div");
+        imagePreview.className = "part-image-preview";
+
         // Remove button
         const removeButton = document.createElement("button");
         removeButton.type = "button";
@@ -791,12 +854,18 @@
         wrapper.appendChild(descriptionLabel);
         wrapper.appendChild(descriptionInput);
         wrapper.appendChild(document.createElement("br"));
+        wrapper.appendChild(propertiesSubmitted);
+        wrapper.appendChild(propertyContainer);
+        wrapper.appendChild(imageLabel);
+        wrapper.appendChild(imageInput);
+        wrapper.appendChild(imagePreview);
 
         wrapper.appendChild(removeButton);
 
         partsContainer.appendChild(wrapper);
 
         reindexPartRows();
+        window.dispatchEvent(new CustomEvent("craft-part-added", { detail: wrapper }));
     }
 
     function reindexPartRows() {
@@ -807,13 +876,77 @@
 
             const nameInput = card.querySelector('[data-field="name"]');
             const descriptionInput = card.querySelector('[data-field="description"]');
+            const imageInput = card.querySelector('[data-field="imageFiles"]');
+            const propertiesSubmitted = card.querySelector('[data-field="propertiesSubmitted"]');
 
             nameInput.name = `parts[${index}].name`;
             descriptionInput.name = `parts[${index}].description`;
+            imageInput.name = `parts[${index}].imageFiles`;
+            propertiesSubmitted.name = `parts[${index}].propertiesSubmitted`;
 
             card.querySelector("legend").textContent = `Part ${index + 1}`;
         });
     }
+
+    const selectedPartImages = new WeakMap();
+
+    function renderPartImagePreview(input, files) {
+        const preview = input.closest(".part-card").querySelector(".part-image-preview");
+        preview.innerHTML = "";
+        files.forEach((file, fileIndex) => {
+            const item = document.createElement("div");
+            item.style.display = "inline-block";
+            item.style.margin = "0.5rem";
+            const image = document.createElement("img");
+            image.src = URL.createObjectURL(file);
+            image.alt = file.name;
+            image.style.width = "120px";
+            image.style.height = "120px";
+            image.style.objectFit = "cover";
+            const removeButton = document.createElement("button");
+            removeButton.type = "button";
+            removeButton.textContent = "Remove photo";
+            removeButton.addEventListener("click", function () {
+                const remaining = files.filter((_, index) => index !== fileIndex);
+                selectedPartImages.set(input, remaining);
+                const transfer = new DataTransfer();
+                remaining.forEach(selectedFile => transfer.items.add(selectedFile));
+                input.files = transfer.files;
+                renderPartImagePreview(input, remaining);
+            });
+            item.appendChild(image);
+            item.appendChild(removeButton);
+            preview.appendChild(item);
+        });
+    }
+
+    partsContainer.addEventListener("change", function (event) {
+        const input = event.target;
+        if (!input.matches('[data-field="imageFiles"]')) return;
+
+        const previous = selectedPartImages.get(input) || [];
+        const combined = [...previous];
+        Array.from(input.files).forEach(file => {
+            const alreadySelected = combined.some(existing =>
+                existing.name === file.name && existing.size === file.size &&
+                existing.lastModified === file.lastModified);
+            if (!alreadySelected) combined.push(file);
+        });
+
+        if (combined.length > 5) {
+            alert("You can upload a maximum of 5 photos per Part.");
+            const restore = new DataTransfer();
+            previous.forEach(file => restore.items.add(file));
+            input.files = restore.files;
+            return;
+        }
+
+        selectedPartImages.set(input, combined);
+        const transfer = new DataTransfer();
+        combined.forEach(file => transfer.items.add(file));
+        input.files = transfer.files;
+        renderPartImagePreview(input, combined);
+    });
 
     addPartButton.addEventListener("click", addPartRow);
 
@@ -821,6 +954,8 @@
     craftForm.addEventListener("submit", reindexPartRows);
 
 </script>
+<script th:src="@{/js/craft-part-properties.js}"></script>
 <script th:src="@{/js/craft-location.js}"></script>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
 </body>
 </html>

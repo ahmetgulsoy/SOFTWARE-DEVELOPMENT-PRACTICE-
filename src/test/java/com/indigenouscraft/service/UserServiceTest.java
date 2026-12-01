@@ -2,6 +2,8 @@
 package com.indigenouscraft.service;
 
 import com.indigenouscraft.entity.User;
+import com.indigenouscraft.enums.UserRole;
+import com.indigenouscraft.enums.UserStatus;
 import com.indigenouscraft.repository.UserRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -10,6 +12,8 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.crypto.password.PasswordEncoder;
+
+import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
@@ -35,6 +39,23 @@ class UserServiceTest {
         user.setSurname("Gulsoy");
         user.setEmail("ahmet@test.com");
         user.setPassword("password123");
+    }
+
+    @Test
+    void deactivateUser_shouldChangeAccountStatusWithoutDeletingTheAccountOrChangingItsRole() {
+        // Arrange
+        user.setId(1L);
+        user.setRole(UserRole.ADMIN);
+        when(userRepository.findForUpdateById(1L)).thenReturn(Optional.of(user));
+
+        // Act
+        userService.deactivateUser(1L);
+
+        // Assert
+        assertEquals(UserStatus.DEACTIVATED, user.getStatus());
+        assertEquals(UserRole.ADMIN, user.getRole());
+        verify(userRepository).findForUpdateById(1L);
+        verifyNoMoreInteractions(userRepository);
     }
 
     @Test

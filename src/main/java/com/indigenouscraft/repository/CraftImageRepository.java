@@ -9,5 +9,7 @@ public interface CraftImageRepository extends JpaRepository<CraftImage, Long> {
 
     List<CraftImage> findByCraftIdOrderByPositionAsc(Long craftId);
 
+    java.util.Optional<CraftImage> findByIdAndCraftId(Long id, Long craftId);
+
     long countByCraftId(Long craftId);
 }

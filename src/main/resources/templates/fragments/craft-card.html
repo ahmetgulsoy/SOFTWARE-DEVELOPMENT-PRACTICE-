@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<body>
+<article th:fragment="card(craft)" class="card h-100">
+    <img th:if="${craft.imageUrl != null}"
+         th:src="${craft.imageUrl}"
+         th:alt="${craft.title}"
+         class="card-img-top"
+         style="height: 190px; object-fit: cover;">
+    <div th:unless="${craft.imageUrl != null}"
+         class="bg-body-secondary d-flex align-items-center justify-content-center"
+         style="height: 190px;">
+        <span class="text-muted">No photo</span>
+    </div>
+    <div class="card-body d-flex flex-column">
+        <h3 class="h5 card-title" th:text="${craft.title}"></h3>
+        <a class="btn btn-outline-primary mt-auto"
+           th:href="@{/crafts/{id}(id=${craft.id})}">View Details</a>
+    </div>
+</article>
+</body>
+</html>

@@ -31,6 +31,7 @@ public interface CraftAttributeValueRepository
     LEFT JOIN FETCH cav.option
     LEFT JOIN FETCH cav.unit
     WHERE cav.craft.id = :craftId
+    ORDER BY cav.attribute.sortOrder, cav.attribute.name, cav.id
     """)
     List<CraftAttributeValue> findAllByCraftIdWithDetails(
             @Param("craftId") Long craftId

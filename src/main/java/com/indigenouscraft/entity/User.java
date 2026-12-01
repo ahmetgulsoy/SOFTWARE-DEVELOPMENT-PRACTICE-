@@ -1,5 +1,7 @@
 package com.indigenouscraft.entity;
 
+import com.indigenouscraft.enums.UserRole;
+import com.indigenouscraft.enums.UserStatus;
 import jakarta.persistence.*;
 import java.time.LocalDateTime;
 
@@ -25,6 +27,14 @@ public class User {
 
     @Column(nullable = false)
     private boolean emailVerified = false;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 20)
+    private UserStatus status = UserStatus.ACTIVE;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 20)
+    private UserRole role = UserRole.USER;
 
     @Column(nullable = false, updatable = false)
     private LocalDateTime createdAt;
@@ -87,5 +97,21 @@ public class User {
 
     public LocalDateTime getCreatedAt() {
         return createdAt;
+    }
+
+    public UserStatus getStatus() {
+        return status;
+    }
+
+    public void setStatus(UserStatus status) {
+        this.status = status;
+    }
+
+    public UserRole getRole() {
+        return role;
+    }
+
+    public void setRole(UserRole role) {
+        this.role = role;
     }
 }
