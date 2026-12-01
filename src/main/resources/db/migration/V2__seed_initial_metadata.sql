@@ -24,7 +24,7 @@ INSERT INTO attribute_definition
     (name, type, multi_select, allow_other, is_common,
      applicable_level, is_active, sort_order, created_at)
 VALUES
-    ('Material', 'CHOICE', TRUE, FALSE, TRUE, 'CRAFT', TRUE, 1, CURRENT_TIMESTAMP),
+    ('Material', 'CHOICE', TRUE, TRUE, TRUE, 'BOTH', TRUE, 1, CURRENT_TIMESTAMP),
     ('Color', 'COLOR', TRUE, FALSE, TRUE, 'CRAFT', TRUE, 2, CURRENT_TIMESTAMP),
     ('Technique', 'CHOICE', TRUE, FALSE, TRUE, 'CRAFT', TRUE, 3, CURRENT_TIMESTAMP),
     ('Region', 'CHOICE', TRUE, FALSE, TRUE, 'CRAFT', TRUE, 4, CURRENT_TIMESTAMP),
