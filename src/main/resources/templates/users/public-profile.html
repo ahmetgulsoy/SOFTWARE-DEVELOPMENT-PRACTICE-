@@ -1,5 +1,6 @@
 <!DOCTYPE html>
-<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -11,17 +12,48 @@
 <nav th:replace="~{fragments/layout :: navbar('profile')}"></nav>
 
 <main class="container app-main py-4 py-lg-5">
-    <section class="section-card" th:if="${profile.user == null}">
+    <th:block th:replace="~{fragments/report-form :: feedback}"></th:block>
+    <section class="section-card" th:if="${reviewAccount != null}">
+        <a th:href="@{/admin}">Admin Panel</a>
+        <h1 th:text="|${reviewAccount.name} ${reviewAccount.surname}|"></h1>
+        <p>Account status <strong th:text="${reviewAccount.status}"></strong></p>
+        <p th:if="${moderationSuccess}" class="alert alert-success" role="status" th:text="${moderationSuccess}"></p>
+        <form th:if="${reviewAccount.status.name() == 'ACTIVE'}"
+              th:action="@{/admin/users/{id}/deactivate(id=${reviewAccount.id})}" method="post"
+              onsubmit="return confirm('Deactivate this user account?')">
+            <input type="hidden" name="returnToProfile" value="true">
+            <button class="btn btn-outline-danger">Deactivate account</button>
+        </form>
+        <form th:if="${reviewAccount.status.name() == 'DEACTIVATED'}"
+              th:action="@{/admin/users/{id}/reactivate(id=${reviewAccount.id})}" method="post"
+              onsubmit="return confirm('Reactivate this user account?')">
+            <input type="hidden" name="returnToProfile" value="true">
+            <button class="btn btn-outline-success">Reactivate account</button>
+        </form>
+        <h2 class="h5 mt-3">Owned Crafts</h2>
+        <p th:if="${ownedCrafts.isEmpty()}" class="mb-0 text-muted">No Crafts.</p>
+        <ul th:unless="${ownedCrafts.isEmpty()}">
+            <li th:each="craft : ${ownedCrafts}">
+                <a th:href="@{/admin/crafts/{id}(id=${craft.id})}" th:text="${craft.title}"></a>
+                <span class="badge text-bg-light" th:text="${craft.status}"></span>
+            </li>
+        </ul>
+    </section>
+    <section class="section-card" th:if="${profile.user == null and reviewAccount == null}">
         <h1>Profile unavailable</h1>
         <p th:if="${profile.deactivated}">This account is currently deactivated.</p>
         <p th:unless="${profile.deactivated}">This profile is currently unavailable.</p>
         <a class="btn btn-primary" th:href="@{/discovery}">Back to Discovery</a>
     </section>
 
-    <th:block th:if="${profile.user != null}">
+    <th:block th:if="${profile.user != null and reviewAccount == null}">
         <header class="page-heading">
             <a class="small text-decoration-none" th:href="@{/discovery}">Back to Discovery</a>
             <h1 class="mt-2" th:text="${profile.user.displayName}"></h1>
+            <a sec:authorize="hasRole('ADMIN')" th:href="@{/admin/users/{id}(id=${profile.user.id})}">Review account</a>
+            <th:block th:if="${canReportUser}"
+                      th:insert="~{fragments/report-form :: form(@{/users/{id}/reports(id=${profile.user.id})}, 'Report user')}">
+            </th:block>
             <ul class="list-unstyled d-flex flex-wrap gap-3 mb-0" aria-label="Profile statistics">
                 <li><strong th:text="${profile.crafts.totalElements}">0</strong> Crafts</li>
                 <li>

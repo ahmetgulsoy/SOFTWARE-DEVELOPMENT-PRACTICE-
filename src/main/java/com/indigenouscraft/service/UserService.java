@@ -5,6 +5,7 @@ import com.indigenouscraft.enums.UserRole;
 import com.indigenouscraft.enums.UserStatus;
 import com.indigenouscraft.repository.UserRepository;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -45,6 +46,22 @@ public class UserService {
             throw new IllegalArgumentException("This email address is already registered.",
                     exception);
         }
+    }
+
+    public User requireActiveAccount(String email) {
+        return userRepository.findByEmail(email).filter(user -> user.getStatus() == UserStatus.ACTIVE)
+                .orElseThrow(() -> new AccessDeniedException("Active account required"));
+    }
+
+    public User requireAdminAccount(String email) {
+        User user = requireActiveAccount(email);
+        if (user.getRole() != UserRole.ADMIN) throw new AccessDeniedException("Administrator access required");
+        return user;
+    }
+
+    public User getActiveAccountById(Long id) {
+        return userRepository.findById(id).filter(user -> user.getStatus() == UserStatus.ACTIVE)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Account not found"));
     }
 
     @Transactional

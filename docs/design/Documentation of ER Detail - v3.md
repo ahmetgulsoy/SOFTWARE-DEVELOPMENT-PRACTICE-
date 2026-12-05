@@ -71,16 +71,31 @@ Stores craft information and its owner.
 | Column | Data Type | Constraints |
 |---|---|---|
 | id | BIGINT | PK |
-| owner_id | BIGINT | FK → USER.id |
+| user_id | BIGINT | FK → USER.id |
 | title | STRING | |
 | description | TEXT | |
-| backstory | TEXT | |
 | latitude | DOUBLE | |
 | longitude | DOUBLE | |
-| status | ENUM | ACTIVE, DEACTIVATED, DELETED |
-| status_changed_at | DATETIME | |
+| status | VARCHAR(20) | ACTIVE (default), DEACTIVATED, SUSPENDED |
 | created_at | DATETIME | |
 | updated_at | DATETIME | |
+
+V11 backfills `status` from the former `is_active` flag and removes that flag. The
+status and creation-time index supports public queries. Lifecycle changes retain all
+Craft records and relationships. V8 stores narratives in `backstory`; the legacy
+`craft.backstory` column is retained for rollout compatibility.
+
+#### BACKSTORY
+
+| Column | Data Type | Constraints |
+|---|---|---|
+| id | BIGINT | Identity primary key |
+| craft_id | BIGINT | FK → CRAFT.id, NOT NULL |
+| user_id | BIGINT | FK → USER.id, NOT NULL |
+| content | TEXT | NOT NULL |
+| created_at | DATETIME | NOT NULL |
+
+V8 copied each nonblank legacy narrative unchanged and assigned the Craft owner as its author.
 
 #### CRAFT_IMAGE
 
@@ -215,7 +230,7 @@ The value columns support different attribute types. The optional `unit_id` asso
 
 #### COMMENT
 
-Stores comments associated with crafts.
+Stores comments associated with Crafts (V10). Administrative deletion sets `deleted_at` and retains the row.
 
 | Column | Data Type | Constraints |
 |---|---|---|
@@ -231,16 +246,16 @@ Stores comments associated with crafts.
 
 #### REPORT
 
-Stores reports submitted by users.
+Stores reports submitted by users (V12).
 
 | Column | Data Type | Constraints |
 |---|---|---|
 | id | BIGINT | PK |
 | reporter_id | BIGINT | FK → USER.id |
-| target_type | ENUM | CRAFT, COMMENT, USER, CATEGORY |
+| target_type | ENUM | CRAFT, COMMENT, USER |
 | target_id | BIGINT | Polymorphic target reference |
 | reason | ENUM | SPAM, INAPPROPRIATE, MISLEADING, OTHER |
-| description | STRING | |
+| description | TEXT | Required for OTHER, otherwise optional |
 | status | ENUM | PENDING, ACCEPTED, REJECTED |
 | decided_by | BIGINT | FK → USER.id, NULL |
 | decided_at | DATETIME | NULL |
@@ -248,34 +263,37 @@ Stores reports submitted by users.
 
 The combination of `target_type` and `target_id` identifies the reported entity. Since the target can belong to different tables, `target_id` does not use a conventional foreign key.
 
+A partial unique index prevents concurrent duplicate pending reports for the same reporter and target.
+Decisions store the deciding administrator and timestamp. They do not change the target record.
+
 #### REQUEST
 
-Stores user requests for new attribute properties or predefined options.
+Stores requests for new shared property definitions (V9).
 
 | Column | Data Type | Constraints |
 |---|---|---|
 | id | BIGINT | PK |
 | requester_id | BIGINT | FK → USER.id |
-| type | ENUM | NEW_PROPERTY, NEW_OPTION |
-| attribute_id | BIGINT | FK → ATTRIBUTE_DEFINITION.id, NULL |
-| source_value_id | BIGINT | FK → CRAFT_ATTRIBUTE_VALUE.id, NULL |
-| requested_text | STRING | |
-| description | STRING | |
-| status | ENUM | OPEN, CLOSED |
-| admin_comment | STRING | NULL |
-| closed_by | BIGINT | FK → USER.id, NULL |
-| closed_at | DATETIME | NULL |
+| proposed_name | VARCHAR(255) | NOT NULL |
+| description | TEXT | NOT NULL |
+| status | VARCHAR(20) | PENDING, ACCEPTED, REJECTED |
+| decided_by | BIGINT | FK → USER.id, NULL while pending |
+| decided_at | DATETIME | NULL while pending |
 | created_at | DATETIME | |
-| source_part_property_id | BIGINT | FK → PART_PROPERTY.id, NULL |
 
-Optional references allow a request to be associated with an existing attribute or attribute value when applicable.
+Request resolution changes only the request. Property creation is a separate administrative action.
 
+#### LOGIN_EVENT
 
-Notes: - `source_value_id` continues to reference Craft-level property
-values. - `source_part_property_id` references Part-level property
-values. - A request should reference the relevant source property value
-according to its origin. - Existing request types, including
-`NEW_PROPERTY` and `NEW_OPTION`, are retained.
+Records successful form logins (V13).
+
+| Column | Data Type | Constraints |
+|---|---|---|
+| id | BIGINT | Identity primary key |
+| user_id | BIGINT | FK → USER.id, NOT NULL |
+| logged_in_at | TIMESTAMP WITH TIME ZONE | NOT NULL |
+
+The time/user index supports counting distinct accounts in a reporting window.
 
 ## 3 New Entities
 
@@ -418,9 +436,7 @@ images has no primary image.
 | CRAFT — COMMENT | One-to-many |
 | USER — COMMENT | One-to-many |
 | USER — REPORT | One-to-many in reporter and decision-maker roles |
-| USER — REQUEST | One-to-many in requester and closer roles |
-| CRAFT_ATTRIBUTE_VALUE — REQUEST | One-to-many (optional source reference) |
-| PART_PROPERTY — REQUEST | One-to-many (optional source reference) |
+| USER — REQUEST | One-to-many in requester and decision-maker roles |
 
 ## 5. Design Notes
 

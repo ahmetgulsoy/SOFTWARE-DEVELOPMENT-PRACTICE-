@@ -14,6 +14,7 @@ document.addEventListener("DOMContentLoaded", function () {
     const coordinatesText = document.getElementById("location-coordinates");
 
     const searchInput = document.getElementById("location-search");
+    const searchButton = document.getElementById("location-search-button");
     const searchResults = document.getElementById("location-search-results");
     const searchStatus = document.getElementById("location-search-status");
 
@@ -31,11 +32,7 @@ document.addEventListener("DOMContentLoaded", function () {
     }).addTo(map);
 
     let marker = null;
-    let searchTimeout = null;
     let activeController = null;
-
-    // Cache previous searches to avoid unnecessary API requests.
-    const searchCache = new Map();
 
     function updateLocation(latitude, longitude) {
 
@@ -75,93 +72,48 @@ document.addEventListener("DOMContentLoaded", function () {
 
     clearButton.addEventListener("click", clearLocation);
 
-    // Location search using the OpenStreetMap Nominatim service.
-    if (searchInput && searchResults && searchStatus) {
-
-        searchInput.addEventListener("input", function () {
-
-            clearTimeout(searchTimeout);
-
-            if (activeController) {
-                activeController.abort();
-                activeController = null;
-            }
-
+    if (searchInput && searchButton && searchResults && searchStatus) {
+        function submitSearch() {
             const query = searchInput.value.trim();
-
-            searchResults.innerHTML = "";
-            searchStatus.textContent = "";
-
+            searchResults.replaceChildren();
             if (query.length < 3) {
-                searchStatus.textContent =
-                    "Enter at least 3 characters to search.";
+                searchStatus.textContent = "Enter at least 3 characters to search.";
                 return;
             }
-
-            searchStatus.textContent = "Waiting for search...";
-
-            // Debounce requests to respect Nominatim usage limits.
-            searchTimeout = setTimeout(() => {
-                searchLocations(query);
-            }, 1000);
+            searchLocations(query);
+        }
+        searchButton.addEventListener("click", submitSearch);
+        searchInput.addEventListener("keydown", event => {
+            if (event.key === "Enter" && !event.isComposing) {
+                event.preventDefault();
+                submitSearch();
+            }
+        });
+        searchInput.addEventListener("input", () => {
+            activeController?.abort();
+            searchResults.replaceChildren();
+            searchStatus.textContent = "";
         });
     }
 
     async function searchLocations(query) {
-
-        const cacheKey = query.toLowerCase();
-
-        if (searchCache.has(cacheKey)) {
-            displaySearchResults(searchCache.get(cacheKey));
-            return;
-        }
-
-        activeController = new AbortController();
-
+        activeController?.abort();
+        const controller = new AbortController();
+        activeController = controller;
         searchStatus.textContent = "Searching...";
-
-        const params = new URLSearchParams({
-            q: query,
-            format: "jsonv2",
-            limit: "5",
-            addressdetails: "1"
-        });
-
+        const params = new URLSearchParams({q: query});
         try {
-
-            const response = await fetch(
-                `https://nominatim.openstreetmap.org/search?${params.toString()}`,
-                {
-                    headers: {
-                        "Accept": "application/json"
-                    },
-                    signal: activeController.signal
-                }
-            );
-
-            if (!response.ok) {
-                throw new Error("Location search failed.");
-            }
-
+            const response = await fetch(`${searchButton.dataset.geocodeUrl}?${params}`, {
+                signal: controller.signal
+            });
+            if (!response.ok) throw new Error("Location search failed.");
             const results = await response.json();
-
-            searchCache.set(cacheKey, results);
-
-            displaySearchResults(results);
-
+            if (!controller.signal.aborted) displaySearchResults(results);
         } catch (error) {
-
-            if (error.name === "AbortError") {
-                return;
-            }
-
-            console.error("Location search error:", error);
-
-            searchStatus.textContent =
-                "Unable to search locations. Please try again.";
-
+            if (controller.signal.aborted) return;
+            searchStatus.textContent = "Unable to search locations. Please try again.";
         } finally {
-            activeController = null;
+            if (activeController === controller) activeController = null;
         }
     }
 
@@ -183,12 +135,12 @@ document.addEventListener("DOMContentLoaded", function () {
 
             button.type = "button";
             button.className = "location-search-result";
-            button.textContent = result.display_name;
+            button.textContent = result.displayName;
 
             button.addEventListener("click", function () {
 
-                const latitude = Number(result.lat);
-                const longitude = Number(result.lon);
+                const latitude = result.latitude;
+                const longitude = result.longitude;
 
                 if (!Number.isFinite(latitude) ||
                     !Number.isFinite(longitude)) {
@@ -202,7 +154,7 @@ document.addEventListener("DOMContentLoaded", function () {
                     13
                 );
 
-                searchInput.value = result.display_name;
+                searchInput.value = result.displayName;
                 searchResults.innerHTML = "";
 
                 searchStatus.textContent =

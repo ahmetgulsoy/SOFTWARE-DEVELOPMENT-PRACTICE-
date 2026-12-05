@@ -39,7 +39,7 @@ public class CraftSearchRepository {
     }
 
     public Page<CraftCardResponse> findPublishedBy(Long userId, Pageable pageable) {
-        return findCards(new QueryParts("c.is_active = TRUE AND c.user_id = :userId",
+        return findCards(new QueryParts("c.status = 'ACTIVE' AND c.user_id = :userId",
                 Map.of("userId", userId)), pageable);
     }
 
@@ -89,21 +89,21 @@ public class CraftSearchRepository {
                     SELECT cav.value_text AS value
                     FROM craft_attribute_value cav
                     JOIN craft c ON c.id = cav.craft_id
-                    WHERE cav.attribute_id = :attributeId AND c.is_active = TRUE
+                    WHERE cav.attribute_id = :attributeId AND c.status = 'ACTIVE'
                       AND cav.value_text IS NOT NULL
                       AND lower(cav.value_text) LIKE :prefix ESCAPE '!'
                     UNION
                     SELECT CAST(cav.value_number AS TEXT) AS value
                     FROM craft_attribute_value cav
                     JOIN craft c ON c.id = cav.craft_id
-                    WHERE cav.attribute_id = :attributeId AND c.is_active = TRUE
+                    WHERE cav.attribute_id = :attributeId AND c.status = 'ACTIVE'
                       AND cav.value_number IS NOT NULL
                       AND lower(CAST(cav.value_number AS TEXT)) LIKE :prefix ESCAPE '!'
                     UNION
                     SELECT cav.value_hex AS value
                     FROM craft_attribute_value cav
                     JOIN craft c ON c.id = cav.craft_id
-                    WHERE cav.attribute_id = :attributeId AND c.is_active = TRUE
+                    WHERE cav.attribute_id = :attributeId AND c.status = 'ACTIVE'
                       AND cav.value_hex IS NOT NULL
                       AND lower(cav.value_hex) LIKE :prefix ESCAPE '!'
                 ) suggestions
@@ -178,7 +178,7 @@ public class CraftSearchRepository {
             Map<Long, NumericPropertyFilter> numericFilters) {
         List<String> predicates = new ArrayList<>();
         Map<String, Object> parameters = new java.util.LinkedHashMap<>();
-        predicates.add("c.is_active = TRUE");
+        predicates.add("c.status = 'ACTIVE'");
 
         if (searchText != null && !searchText.isBlank()) {
             String pattern = "%" + escapeLike(searchText.trim().toLowerCase(Locale.ROOT)) + "%";
@@ -187,7 +187,11 @@ public class CraftSearchRepository {
                     (
                         lower(c.title) LIKE :searchText ESCAPE '!'
                         OR lower(c.description) LIKE :searchText ESCAPE '!'
-                        OR lower(COALESCE(c.backstory, '')) LIKE :searchText ESCAPE '!'
+                        OR EXISTS (
+                            SELECT 1 FROM backstory b
+                            WHERE b.craft_id = c.id
+                              AND lower(b.content) LIKE :searchText ESCAPE '!'
+                        )
                         OR EXISTS (
                             SELECT 1 FROM craft_category cc
                             JOIN category cat ON cat.id = cc.category_id

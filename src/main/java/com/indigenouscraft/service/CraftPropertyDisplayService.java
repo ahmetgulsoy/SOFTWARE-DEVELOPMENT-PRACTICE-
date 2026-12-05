@@ -38,7 +38,7 @@ public class CraftPropertyDisplayService {
             grouped.computeIfAbsent(value.getAttribute().getId(), ignored ->
                     new PropertyAccumulator(value.getAttribute().getName()))
                     .add(label, value.getAttribute().getType() == AttributeType.COLOR
-                            ? colorHex(value) : null);
+                            ? colorHex(value) : null, value.getOption() == null ? null : value.getOption().getDescription());
         }
         return grouped.values().stream().map(PropertyAccumulator::toDisplay).toList();
     }
@@ -56,7 +56,7 @@ public class CraftPropertyDisplayService {
                     ? colorHex(property) : null;
             byPart.computeIfAbsent(partId, ignored -> new LinkedHashMap<>())
                     .computeIfAbsent(attributeId, ignored -> new PropertyAccumulator(name))
-                    .add(label, colorHex);
+                    .add(label, colorHex, property.getOption() == null ? null : property.getOption().getDescription());
         }
         Map<Long, List<PropertyDisplay>> result = new LinkedHashMap<>();
         byPart.forEach((partId, properties) -> result.put(partId,
@@ -112,10 +112,10 @@ public class CraftPropertyDisplayService {
             this.name = name;
         }
 
-        private void add(String label, String colorHex) {
+        private void add(String label, String colorHex, String description) {
             boolean duplicate = values.stream().anyMatch(value -> value.label().equals(label)
                     && java.util.Objects.equals(value.colorHex(), colorHex));
-            if (!duplicate) values.add(new PropertyDisplay.PropertyValueDisplay(label, colorHex));
+            if (!duplicate) values.add(new PropertyDisplay.PropertyValueDisplay(label, colorHex, description));
         }
 
         private PropertyDisplay toDisplay() {

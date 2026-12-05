@@ -22,7 +22,8 @@ public class SecurityConfig {
     }
 
     @Bean
-    public SecurityFilterChain securityFilterChain(HttpSecurity http, UserRepository users)
+    public SecurityFilterChain securityFilterChain(HttpSecurity http, UserRepository users,
+                                                   RecordingLoginSuccessHandler loginSuccessHandler)
             throws Exception {
 
         var followRequest = PathPatternRequestMatcher.withDefaults().matcher("/users/*/follow");
@@ -34,6 +35,8 @@ public class SecurityConfig {
                         .requestMatchers("/register", "/css/**", "/js/**", "/images/**")
                         .permitAll()
                         .requestMatchers("/admin/**").hasRole("ADMIN")
+                        .requestMatchers("/metadata-requests/new").authenticated()
+                        .requestMatchers(HttpMethod.POST, "/users/*/reports").authenticated()
                         .requestMatchers("/users/*/follow", "/users/*/followers", "/users/*/following").authenticated()
                         .requestMatchers("/crafts/my", "/crafts/new", "/crafts/*/edit").authenticated()
                         .requestMatchers(HttpMethod.POST, "/crafts", "/crafts/**").authenticated()
@@ -48,7 +51,7 @@ public class SecurityConfig {
                         .loginProcessingUrl("/login")
                         .usernameParameter("email")
                         .passwordParameter("password")
-                        .defaultSuccessUrl("/discovery", true)
+                        .successHandler(loginSuccessHandler)
                         .failureUrl("/login?error")
                         .permitAll()
                 )

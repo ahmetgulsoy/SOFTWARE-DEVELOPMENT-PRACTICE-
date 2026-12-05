@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<body>
+<section th:fragment="section" id="comments" class="section-card" aria-labelledby="comments-heading">
+    <h2 id="comments-heading" class="section-heading">Comments</h2>
+    <p th:if="${commentError}" class="alert alert-danger" role="alert" th:text="${commentError}"></p>
+    <p th:if="${commentSuccess}" class="alert alert-success" role="status" th:text="${commentSuccess}"></p>
+    <form th:if="${viewerId != null}" th:action="@{/crafts/{id}/comments(id=${craft.id})}" method="post" class="mb-3">
+        <label class="form-label" for="new-comment">Your comment</label>
+        <textarea id="new-comment" name="content" class="form-control" maxlength="1024" rows="3"
+                  required th:text="${commentDraft}"></textarea>
+        <button class="btn btn-primary btn-sm mt-2">Post Comment</button>
+    </form>
+    <p th:if="${comments.isEmpty()}" class="text-muted mb-0">No comments yet.</p>
+    <article th:each="comment : ${comments}" th:id="|comment-${comment.id}|" class="border-top py-3">
+        <p class="mb-1">
+            <strong th:text="${comment.author.status.name() == 'ACTIVE'
+                ? comment.author.name + ' ' + comment.author.surname : 'Unavailable user'}"></strong>
+            <time class="small text-muted ms-2" th:datetime="${comment.createdAt}"
+                  th:text="${#temporals.format(comment.createdAt, 'dd MMM yyyy')}"></time>
+            <span th:if="${comment.editedAt}" class="small text-muted ms-1">Edited</span>
+            <span th:if="${comment.deletedAt}" class="badge text-bg-secondary">Removed from public view</span>
+        </p>
+        <p class="mb-2 text-break" style="white-space: pre-wrap" th:text="${comment.content}"></p>
+        <details th:if="${viewerId != null and viewerId == comment.author.id}">
+            <summary>Edit comment</summary>
+            <form th:action="@{/crafts/{craftId}/comments/{id}(craftId=${craft.id},id=${comment.id})}" method="post">
+                <label class="visually-hidden" th:for="|edit-comment-${comment.id}|">Comment text</label>
+                <textarea class="form-control mb-2" th:id="|edit-comment-${comment.id}|" name="content"
+                          maxlength="1024" rows="3" required th:text="${comment.content}"></textarea>
+                <button class="btn btn-outline-primary btn-sm">Save comment</button>
+            </form>
+        </details>
+        <th:block th:if="${viewerId != null and viewerId != comment.author.id}"
+                  th:insert="~{fragments/report-form :: form(@{/crafts/{craftId}/comments/{id}/reports(craftId=${craft.id},id=${comment.id})}, 'Report comment')}">
+        </th:block>
+        <form sec:authorize="hasRole('ADMIN')" th:unless="${comment.deletedAt}"
+              th:action="@{/admin/crafts/{craftId}/comments/{id}/delete(craftId=${craft.id},id=${comment.id})}"
+              method="post" class="mt-2" onsubmit="return confirm('Remove this comment from public view?')">
+            <input th:if="${adminReview}" type="hidden" name="returnToReview" value="true">
+            <button class="btn btn-outline-danger btn-sm">Delete comment</button>
+        </form>
+    </article>
+</section>
+</body>
+</html>

@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+<section th:fragment="section(craftId, craftOwnerId, returnToEdit)" id="backstories" class="section-card"
+         aria-labelledby="backstories-heading">
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+        <h2 id="backstories-heading" class="section-heading mb-0"
+            th:text="|Backstories (${#lists.size(backstories)})|">Backstories (0)</h2>
+        <button th:if="${viewerId != null}" type="button" class="btn btn-outline-primary btn-sm"
+                data-backstory-open aria-controls="add-backstory-form"
+                th:attr="aria-expanded=${backstoryDraft != null ? 'true' : 'false'}">+ Add Backstory</button>
+    </div>
+    <p th:if="${backstoryError != null and backstoryDraft == null}" class="alert alert-danger"
+       role="alert" th:text="${backstoryError}"></p>
+    <form th:if="${viewerId != null}" id="add-backstory-form"
+          th:action="@{/crafts/{id}/backstories(id=${craftId})}"
+          method="post" class="border rounded-3 p-3 mb-3" th:hidden="${backstoryDraft == null}">
+        <input th:if="${returnToEdit}" type="hidden" name="returnToEdit" value="true">
+        <label for="new-backstory" class="form-label">Backstory text</label>
+        <textarea id="new-backstory" class="form-control mb-2" name="content" rows="4" required
+                  placeholder="Share the craft's history, cultural context, or your experience with it."
+                  th:text="${backstoryDraft}"></textarea>
+        <p class="text-danger small mb-2" role="alert" data-backstory-error
+           th:hidden="${backstoryDraft == null}" th:text="${backstoryError}"></p>
+        <div class="d-flex gap-2">
+            <button type="submit" class="btn btn-primary">Add Backstory</button>
+            <button type="button" class="btn btn-outline-secondary" data-backstory-cancel>Cancel</button>
+        </div>
+    </form>
+    <p th:if="${#lists.isEmpty(backstories)}" class="text-muted mb-0">No backstories yet.</p>
+    <article class="py-3" th:each="backstory, row : ${backstories}" th:classappend="${row.first ? '' : 'border-top'}">
+        <div class="d-flex align-items-center gap-2 mb-2">
+            <span class="d-inline-flex align-items-center justify-content-center rounded-circle bg-primary-subtle text-primary-emphasis fw-semibold p-2"
+                  style="width:2.25rem;height:2.25rem" aria-hidden="true"
+                  th:text="${#strings.toUpperCase(#strings.substring(#strings.defaultString(backstory.author.name, '?'), 0, 1) + #strings.substring(#strings.defaultString(backstory.author.surname, '?'), 0, 1))}"></span>
+            <div>
+                <div class="d-flex flex-wrap align-items-center gap-2">
+                    <strong th:text="|${backstory.author.name} ${backstory.author.surname}|"></strong>
+                    <span th:if="${craftOwnerId == backstory.author.id}"
+                          class="badge rounded-pill text-bg-light border">Craft Owner</span>
+                </div>
+                <time class="text-muted small" th:datetime="${backstory.createdAt}"
+                      th:text="${#temporals.format(backstory.createdAt, 'dd MMM yyyy')}"></time>
+            </div>
+        </div>
+        <p class="mb-0 text-break" style="white-space:pre-wrap" th:text="${backstory.content}"></p>
+        <div class="mt-2" th:if="${viewerId != null and viewerId == backstory.author.id}">
+            <details>
+                <summary>Edit backstory</summary>
+                <form th:action="@{/crafts/{id}/backstories/{backstoryId}(id=${craftId},backstoryId=${backstory.id})}"
+                      method="post" class="mt-2">
+                    <input th:if="${returnToEdit}" type="hidden" name="returnToEdit" value="true">
+                    <label class="visually-hidden" th:for="|backstory-${backstory.id}|">Backstory text</label>
+                    <textarea class="form-control mb-2" th:id="|backstory-${backstory.id}|"
+                              name="content" rows="4" required th:text="${backstory.content}"></textarea>
+                    <button type="submit" class="btn btn-outline-primary btn-sm">Save backstory</button>
+                </form>
+            </details>
+            <form th:action="@{/crafts/{id}/backstories/{backstoryId}/delete(id=${craftId},backstoryId=${backstory.id})}"
+                  method="post" class="mt-2">
+                <input th:if="${returnToEdit}" type="hidden" name="returnToEdit" value="true">
+                <button type="submit" class="btn btn-outline-danger btn-sm">Delete backstory</button>
+            </form>
+        </div>
+    </article>
+</section>
+</body>
+</html>

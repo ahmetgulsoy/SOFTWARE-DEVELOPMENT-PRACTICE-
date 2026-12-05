@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Manage Property | Indigenous Craft</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+<body class="app-body">
+<nav th:replace="~{fragments/layout :: navbar('admin')}"></nav>
+<main class="container app-main py-4">
+    <header class="page-heading"><h1>Manage Property</h1></header>
+    <nav th:replace="~{fragments/admin-navigation :: modules}"></nav>
+    <p th:if="${error}" class="alert alert-danger" role="alert" th:text="${error}"></p>
+    <p th:if="${success}" class="alert alert-success" role="status" th:text="${success}"></p>
+    <p><a th:href="@{/admin/metadata}">Back to Metadata Management</a></p>
+    <section class="section-card">
+        <h2 class="h5" th:text="${property.name}"></h2>
+        <p th:text="|${property.type} · ${property.applicableLevel} · ${property.common ? 'Common' : 'Category-specific'}|"></p>
+        <form th:action="@{/admin/metadata/properties/{id}/name(id=${property.id})}" method="post">
+            <label>Property name<input class="form-control" name="name" th:value="${property.name}" required maxlength="255"></label>
+            <button class="btn btn-primary">Save name</button>
+        </form>
+    </section>
+    <section class="section-card" th:unless="${property.common}">
+        <h2 class="h5">Category associations</h2>
+        <ul><li th:each="category : ${property.categories}" th:text="${category.name}"></li></ul>
+        <form th:action="@{/admin/metadata/properties/{id}/categories(id=${property.id})}" method="post">
+            <label>Category
+                <select class="form-select" name="categoryId" required>
+                    <option value="">Choose a category</option>
+                    <option th:each="category : ${categories}" th:unless="${property.categories.contains(category)}"
+                            th:value="${category.id}" th:text="${category.name}"></option>
+                </select>
+            </label>
+            <button class="btn btn-primary">Add category</button>
+        </form>
+    </section>
+    <section class="section-card" th:if="${property.type.name() == 'CHOICE' or property.type.name() == 'COLOR'}">
+        <h2 class="h5">Predefined options</h2>
+        <form class="border-bottom py-2" th:each="option : ${property.options}"
+              th:action="@{/admin/metadata/properties/{id}/options/{optionId}/description(id=${property.id},optionId=${option.id})}" method="post">
+            <p class="mb-1"><strong th:text="${option.value}"></strong> <span th:text="${option.colorHex}"></span></p>
+            <label>Description<input class="form-control" name="description" maxlength="300" th:value="${option.description}"></label>
+            <button class="btn btn-outline-primary btn-sm">Save description</button>
+        </form>
+        <form class="mt-3" th:action="@{/admin/metadata/properties/{id}/options(id=${property.id})}" method="post">
+            <label>Value<input class="form-control" name="value" required maxlength="80"></label>
+            <label>Description<input class="form-control" name="description" maxlength="300"></label>
+            <label th:if="${property.type.name() == 'COLOR'}">HEX<input class="form-control" name="colorHex" placeholder="#006699" required pattern="#[0-9a-fA-F]{6}"></label>
+            <button class="btn btn-primary">Add option</button>
+        </form>
+    </section>
+</main>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+
+</body>
+</html>

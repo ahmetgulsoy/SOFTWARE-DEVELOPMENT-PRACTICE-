@@ -19,6 +19,9 @@
                    th:href="@{/crafts/my}">My Crafts</a>
                 <a sec:authorize="isAuthenticated()" class="btn btn-primary btn-sm px-3"
                    th:href="@{/crafts/new}">Create Craft</a>
+                <a sec:authorize="hasRole('ADMIN')" class="nav-link"
+                   th:classappend="${activePage == 'admin'} ? 'active fw-semibold' : ''"
+                   th:href="@{/admin}">Admin Panel</a>
                 <a sec:authorize="isAnonymous()" class="nav-link" th:href="@{/login}">Login</a>
                 <a sec:authorize="isAnonymous()" class="btn btn-outline-primary btn-sm px-3"
                    th:href="@{/register}">Register</a>

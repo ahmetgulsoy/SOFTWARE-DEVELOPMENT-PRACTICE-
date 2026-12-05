@@ -58,7 +58,7 @@ class CraftServiceTest {
     }
 
     @Test
-    void createCraft_shouldSaveCraftAndParts() {
+    void createCraft_shouldSaveCraftAndPartsWithoutBackstory() {
 
         // Arrange
         CraftRequest request = new CraftRequest();
@@ -83,6 +83,7 @@ class CraftServiceTest {
         // Assert
         assertNotNull(savedCraft);
         assertEquals("Wooden Sculpture", savedCraft.getTitle());
+        assertTrue(savedCraft.getBackstories().isEmpty());
 
         verify(craftRepository).save(any(Craft.class));
         verify(craftAttributeValueService).syncValues(savedCraft, null);
@@ -113,7 +114,7 @@ class CraftServiceTest {
                 createPartRequest(null, "New Part")
         ));
 
-        when(craftRepository.findByIdAndUser_Id(100L, 1L))
+        when(craftRepository.findForStatusUpdate(100L))
                 .thenReturn(Optional.of(craft));
 
         when(craftPartService.getPartsByCraftId(100L))

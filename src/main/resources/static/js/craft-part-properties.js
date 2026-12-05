@@ -4,6 +4,7 @@ document.addEventListener("DOMContentLoaded", () => {
     if (!form) return;
 
     const endpoint = form.dataset.partAttributesUrl;
+    const requestTrigger = document.getElementById("part-property-request-trigger");
     const initialValues = window.initialPartProperties || {};
     const stateByCard = new WeakMap();
     let attributes = [];
@@ -17,7 +18,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     function loadInitialState(card) {
         const state = new Map();
-        const partId = card.dataset.partId;
+        const partId = card.querySelector(".part-attributes")?.dataset.partId;
         const values = partId ? initialValues[partId] : [];
         (values || []).forEach(item => state.set(String(item.attributeId), {
             optionIds: (item.optionIds || []).map(String),
@@ -29,6 +30,10 @@ document.addEventListener("DOMContentLoaded", () => {
         }));
         stateByCard.set(card, state);
         return state;
+    }
+
+    function addRequestTrigger(card) {
+        card.querySelector(".part-attributes").after(requestTrigger.content.cloneNode(true));
     }
 
     function captureState(card) {
@@ -49,36 +54,6 @@ document.addEventListener("DOMContentLoaded", () => {
             });
         });
         return state;
-    }
-
-    function renderOptionValues(card, attribute, state) {
-        (attribute.options || []).forEach(option => {
-            const label = document.createElement("label");
-            label.title = option.description || "";
-            const input = document.createElement("input");
-            input.type = attribute.multiSelect ? "checkbox" : "radio";
-            input.name = `part-option-${card.dataset.uiId}-${attribute.id}`;
-            input.value = option.id;
-            input.dataset.role = "option";
-            input.checked = (state.optionIds || []).includes(String(option.id));
-            input.addEventListener("change", () => {
-                if (!input.checked || attribute.multiSelect) return;
-                if (attribute.type === "COLOR") {
-                    card.querySelectorAll("[data-role='hex']").forEach(hex => hex.value = "");
-                }
-                if (attribute.type === "CHOICE") {
-                    card.querySelectorAll("[data-role='other']").forEach(other => other.value = "");
-                }
-            });
-            label.appendChild(input);
-            if (attribute.type === "COLOR" && option.colorHex) {
-                const swatch = document.createElement("span");
-                swatch.style.cssText = `display:inline-block;width:18px;height:18px;background:${option.colorHex};border:1px solid #777;margin:0 5px`;
-                label.appendChild(swatch);
-            }
-            label.append(document.createTextNode(` ${option.value}`));
-            card.append(label, document.createElement("br"));
-        });
     }
 
     function addOtherInput(container, value = "") {
@@ -130,7 +105,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 propertyCard.appendChild(unit);
             }
         } else if (attribute.type === "CHOICE" || attribute.type === "COLOR") {
-            renderOptionValues(propertyCard, attribute, state);
+            PropertyOptions.render(propertyCard, attribute, state, `part-option-${card.dataset.uiId}-${attribute.id}`);
             if (attribute.type === "CHOICE" && attribute.allowOther) {
                 const otherContainer = document.createElement("div");
                 otherContainer.dataset.role = "other-container";
@@ -142,8 +117,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 otherContainer.addEventListener("input", event => {
                     if (!attribute.multiSelect && event.target.matches("[data-role='other']")
                             && event.target.value.trim()) {
-                        propertyCard.querySelectorAll("[data-role='option']")
-                            .forEach(option => option.checked = false);
+                        PropertyOptions.clear(propertyCard);
                     }
                 });
                 otherContainer.appendChild(add);
@@ -158,8 +132,12 @@ document.addEventListener("DOMContentLoaded", () => {
                 addHex.textContent = "Add HEX color";
                 addHex.addEventListener("click", () => {
                     if (!attribute.multiSelect) {
-                        propertyCard.querySelectorAll("[data-role='option']")
-                            .forEach(option => option.checked = false);
+                        const existing = hexContainer.querySelector('[data-role="hex"]');
+                        if (existing) {
+                            existing.focus();
+                            return;
+                        }
+                        PropertyOptions.clear(propertyCard);
                     }
                     addHexInput(hexContainer);
                 });
@@ -266,12 +244,14 @@ document.addEventListener("DOMContentLoaded", () => {
     document.querySelectorAll(".part-card").forEach(card => {
         card.dataset.uiId = `part-${cardSequence++}`;
         loadInitialState(card);
+        addRequestTrigger(card);
     });
     window.addEventListener("craft-categories-changed", loadAttributes);
     window.addEventListener("craft-part-added", event => {
         const card = event.detail;
         if (!card.dataset.uiId) card.dataset.uiId = `part-${cardSequence++}`;
         stateByCard.set(card, new Map());
+        addRequestTrigger(card);
         if (attributes.length) renderCard(card);
         if (attributes.length) {
             const marker = card.querySelector("[data-field='propertiesSubmitted']");

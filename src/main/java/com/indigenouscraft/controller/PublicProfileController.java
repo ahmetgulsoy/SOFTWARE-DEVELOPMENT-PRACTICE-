@@ -30,7 +30,9 @@ public class PublicProfileController {
             model.addAttribute("followCounts", followService.getCounts(id));
             model.addAttribute("signedIn", viewer != null);
             if (viewer != null) {
-                model.addAttribute("followAction", followService.getAction(viewer.getName(), id));
+                var followAction = followService.getAction(viewer.getName(), id);
+                model.addAttribute("followAction", followAction);
+                model.addAttribute("canReportUser", followAction != null);
             }
         }
         return "users/public-profile";

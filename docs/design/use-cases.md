@@ -2,6 +2,11 @@
 
 ## 1. Overview
 
+The [Phase 1 administration record](../testing/PHASE_1_ADMIN_IMPLEMENTATION.md) documents
+the implemented workflows. This earlier catalogue includes superseded proposals for
+category reporting, visitor tracking, option requests and metadata deactivation.
+Current administrative scope and remaining Phase 1 requirements are tracked against the SRS.
+
 The Indigenous Craft Platform is a web-based social and discovery platform for handmade and culturally rooted crafts. Users can discover crafts, share their own creations, follow other users, and interact with the community. Administrators manage platform data, review reports, and moderate content.
 
 ## 2. Actors

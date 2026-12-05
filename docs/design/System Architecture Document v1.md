@@ -1,147 +1,326 @@
 # System Architecture Documentation
 
+## Indigenous Craft Platform — Phase 1
+
+**Version:** 1.1 | **Last Updated:** 5 December 2026  
+**Project:** Indigenous Craft Platform | **Phase:** 1
+
+---
+
 ## 1. Overview
 
-The Indigenous Craft Platform is a web-based application for discovering, sharing, and managing handmade crafts. It supports craft browsing and searching, user profiles, social interactions, and administrative management.
+The Indigenous Craft Platform is a web-based application for discovering, sharing, and managing handmade and culturally rooted crafts. It supports craft browsing and searching, Craft Part management, user profiles, social interactions, Backstory contributions, and administrative management.
 
-The system follows a **Modular Monolith** architecture: all functional modules run within one Spring Boot application while maintaining clear responsibility boundaries. The web interface uses **Thymeleaf**, **Bootstrap**, and JavaScript, with **PostgreSQL** as the relational database.
+The system follows a **Modular Monolith** architecture: all functional modules run within one Spring Boot application while maintaining logical responsibility boundaries. The web interface uses **Thymeleaf**, **Bootstrap**, and JavaScript, with **PostgreSQL** as the relational database.
+
+The application integrates with Cloudinary for image storage and OpenStreetMap services for map-based discovery and location resolution.
 
 ## 2. Architectural Style
 
 ### 2.1 Modular Monolith
 
-The application is organized into logical modules but deployed as a single Spring Boot application. Modules share the same runtime and database and are not independently deployed services.
+The application is organized into logical functional modules but deployed as a single Spring Boot application. Modules share the same runtime and database and are not independently deployed services.
 
-This approach keeps deployment and development manageable while allowing code to be organized by functional responsibility.
+This approach keeps development, testing, and deployment manageable while allowing code to be organized by functional responsibility.
 
 ### 2.2 Layered Design
 
-Each module uses the following layers where applicable:
+The application uses the following layers where applicable:
 
 | Layer | Responsibility |
 |---|---|
-| Controller | Handles HTTP requests and returns views or responses. |
-| Service | Implements business rules, validations, and workflows. |
-| Repository | Performs persistence operations through Spring Data JPA / Hibernate. |
+| Controller | Handles HTTP requests, processes user input, and returns views, redirects, or JSON responses. |
+| Service | Implements business rules, validations, workflows, transaction management, and external-service interactions. |
+| Repository | Performs persistence and query operations through Spring Data JPA / Hibernate. |
 
-The normal request flow is **Controller → Service → Repository → Database**. When a module needs functionality owned by another module, it should call that module's Service layer rather than access its Repository directly.
+The normal request flow is **Controller → Service → Repository → Database**.
+
+Entities represent persistent domain objects, while DTOs support data transfer, form processing, and structured responses where appropriate.
+
+When a module requires functionality owned by another module, service-level communication is preferred over direct access to another module's Repository.
 
 ### 2.3 Server-Side Rendering
 
-Spring MVC controllers return Thymeleaf templates populated with application data. Bootstrap provides responsive styling, while JavaScript supports interactive features such as autocomplete, infinite scrolling, and map interactions. A separate React frontend is not part of this architecture.
+Spring MVC controllers return Thymeleaf templates populated with application data. Bootstrap provides responsive styling, while JavaScript supports interactive functionality, including:
+
+- Dynamic category-aware property forms.
+- Single-choice and multi-choice property selection.
+- Contextual help for property options.
+- Image previews and galleries.
+- Search suggestions and filtering.
+- Interactive map and location selection.
+
+Pagination is used for browsing and listing functionality where applicable.
+
+The application also exposes JSON endpoints to support asynchronous frontend interactions. A separate React frontend or Single Page Application (SPA) is not part of this architecture.
 
 ## 3. Deployment Architecture
 
-The proposed deployment uses two Docker containers managed together through Docker Compose.
+The application and PostgreSQL database operate as separate runtime components. The same application architecture is used in local development and cloud deployment, with environment-specific configuration.
 
-### Container 1: Spring Boot Application
+### 3.1 Local Development Environment
 
-This container runs the web application, including the five functional modules, shared components, Thymeleaf templates, Spring Security, and Spring Data JPA / Hibernate.
+The Spring Boot application runs locally using Java 21 and Maven, while PostgreSQL runs in a container managed through Podman.
 
-### Container 2: PostgreSQL Database
+The application connects to PostgreSQL using JDBC through the configured database connection.
 
-This container runs PostgreSQL and stores persistent application data. A Docker persistent volume is planned to preserve database files independently of the database container's lifecycle.
+Database persistence is managed independently of the application runtime.
 
-The Spring Boot application connects to PostgreSQL over the configured Docker network using JDBC. **JPA/Hibernate runs inside the Spring Boot application container, not inside the PostgreSQL container.**
+### 3.2 Cloud Deployment Environment
+
+The Spring Boot application is packaged as a container image using a Dockerfile and deployed as a web service on Render.
+
+The deployed application connects to a separately hosted PostgreSQL database using environment-specific connection settings.
+
+| Component | Responsibility |
+|---|---|
+| Render Web Service | Runs the Spring Boot application, including all functional modules, frontend templates, security, and persistence logic. |
+| PostgreSQL Database | Stores persistent application data, relationships, metadata, and moderation records. |
+| Cloudinary | Stores uploaded Craft and Part images independently of the application container. |
+| OpenStreetMap Services | Provide map tiles and geographical location resolution. |
+
+The application container does not store persistent database files or uploaded images.
+
+**JPA/Hibernate runs inside the Spring Boot application, not inside the PostgreSQL database.**
+
+### 3.3 Environment Configuration
+
+Environment-specific settings are provided through configuration properties and environment variables.
+
+Sensitive values, including database credentials and Cloudinary API credentials, are not hardcoded or committed to the source code repository.
+
+Local development uses a `.env` file excluded from Git, while cloud deployment uses environment variables configured in Render.
 
 ## 4. Application Modules
 
-The application contains five functional modules and a shared Common component.
+The application contains five logical functional modules and a shared Common component area.
 
 | Module | Main responsibilities |
 |---|---|
-| **User** | User accounts, profiles, authentication-related workflows, and follow relationships |
-| **Craft** | Craft creation and management, images, category associations, browsing/search, comments, and timeline-related craft retrieval |
-| **Property** | Reusable property definitions, options and units, category-property associations, and craft property values |
-| **Moderation** | User reports, metadata/property requests, and moderation workflows |
-| **Admin** | Administrative operations, management screens, and basic dashboard functions |
+| **User** | User accounts, authentication, profiles, follow relationships, account status, and login-event recording. |
+| **Craft** | Craft creation and management, Craft Parts, Craft and Part images, category associations, Backstories, origin information, discovery, search/filtering, and comments. |
+| **Property** | Reusable property definitions, options, units, category-property associations, common properties, Craft/Part applicability, property values, and validation. |
+| **Moderation** | Reports, property requests, account moderation, Craft suspension/reactivation, and comment moderation workflows. |
+| **Admin** | Administrative screens, shared metadata management, property request review, report review, moderation controls, and dashboard metrics. |
 
-`Common` is a shared component area rather than a separate business module. It contains cross-cutting functionality such as Spring Security and shared error handling, along with the `ImageStorage` and `EmailService` interfaces.
+`Common` represents shared technical functionality rather than a separate business module. It covers cross-cutting concerns such as security configuration, shared validation, error handling, and external-service integration components.
 
-Module responsibilities should remain clear. For example, the Craft module can call the Property Service when it needs property-related validation or processing. It should not access the Property Repository directly.
+Module responsibilities are kept logically separate. For example, Craft management uses property-related services for dynamic property retrieval and validation.
+
+The Admin module provides administrative entry points and management interfaces while reusing the relevant domain services for business operations.
+
+These modules represent logical responsibility boundaries within the monolithic application rather than independently deployed services.
 
 ## 5. Request and Data Flow
+
+### 5.1 Standard Page Request
 
 A typical page request follows these steps:
 
 1. A guest, registered user, or administrator requests a page through the browser.
-2. A Spring MVC Controller receives the request and invokes the relevant Service.
-3. The Service applies business rules and calls its Repository when database access is required.
-4. Spring Data JPA / Hibernate uses JDBC to interact with PostgreSQL.
-5. The result returns through the Service and Controller.
-6. Thymeleaf renders the HTML response, which is returned to the browser.
+2. Spring Security evaluates authentication and authorization requirements.
+3. A Spring MVC Controller receives the request and invokes the relevant Service.
+4. The Service applies business rules and calls the appropriate Repository when database access is required.
+5. Spring Data JPA / Hibernate uses JDBC to interact with PostgreSQL.
+6. The result returns through the Service and Controller.
+7. Thymeleaf renders the HTML response, which is returned to the browser.
 
-For interactive functionality, browser-side JavaScript may make additional requests to application endpoints.
+### 5.2 Interactive Requests
+
+Browser-side JavaScript may send additional HTTP requests to application endpoints for interactive functionality, such as:
+
+- Retrieving category-specific property definitions and options.
+- Loading search and filter suggestions.
+- Retrieving Craft locations for map-based discovery.
+- Searching geographical locations.
+- Supporting dynamic Craft and Part form interactions.
+
+The backend returns JSON responses where structured data is required.
+
+### 5.3 External-Service Requests
+
+When an operation requires an external service, the relevant application service or integration component communicates with the provider.
+
+For example, image upload operations interact with Cloudinary, while location search and reverse geocoding interact with Nominatim.
+
+External-service communication is kept separate from database persistence responsibilities.
+
+### 5.4 API Documentation
+
+The application provides MVC page endpoints, form submission endpoints, and JSON endpoints.
+
+These endpoints are documented using the **OpenAPI 3.0.3 specification**, supported by representative request and response examples.
+
+The OpenAPI documentation describes the existing HTTP interface without introducing a separate API application or changing the server-side rendering architecture.
 
 ## 6. External Integrations
 
-The following integrations are planned options until they are implemented and verified.
-
 ### 6.1 Image Storage
 
-The `ImageStorage` interface abstracts image storage operations. A provider-specific implementation, such as Cloudinary, can handle communication with the selected image-storage service. The application manages the upload flow and access rules; stored image URLs can then be used to display images in the browser. Direct browser-to-provider uploads should only be included if that approach is deliberately implemented.
+Cloudinary is used as the external image-storage provider for Craft and Part images.
+
+The application manages image upload, validation, deletion, and access rules through its image-management functionality.
+
+Image references and associated metadata are stored in PostgreSQL, while the actual image files are stored in Cloudinary.
+
+The browser uses stored image URLs to retrieve and display images.
+
+This approach keeps image files independent of the application container and avoids storing large binary image files directly in the relational database.
 
 ### 6.2 Email Delivery
 
-The `EmailService` interface abstracts email-sending operations. An SMTP-based implementation can support account verification and notifications if these features are included in the implementation.
+Email verification and password reset are part of the Phase 1 requirements.
+
+Email delivery is treated as a separate integration concern. An email-service abstraction and an SMTP-based provider may support these workflows.
+
+Email-related functionality that is not available in the delivered release is documented as a known limitation or deferred feature.
 
 ### 6.3 Map Display
 
-The browser uses Leaflet to display an interactive map when a craft has an origin location. Leaflet requests map tiles directly from the configured OpenStreetMap tile service. Spring Boot supplies the craft's location data; map tiles do not need to pass through the backend.
+The browser uses Leaflet to display interactive maps for Craft origin selection and map-based discovery.
 
-The selected OpenStreetMap tile service must be used in accordance with its attribution and usage policies.
+Leaflet requests map tiles directly from the configured OpenStreetMap tile service. Spring Boot supplies Craft location data and applies the relevant discovery and filtering rules.
+
+Map tiles do not need to pass through the backend.
+
+The OpenStreetMap tile service is used in accordance with its attribution and usage requirements.
+
+### 6.4 Geocoding and Location Resolution
+
+The application integrates with OpenStreetMap Nominatim through the `LocationGeocodingService`.
+
+Two types of geocoding are supported:
+
+| Operation | Purpose |
+|---|---|
+| Forward Geocoding | Converts a geographical search query into coordinates for location search and selection. |
+| Reverse Geocoding | Resolves stored latitude and longitude into a human-readable geographical location. |
+
+Craft origin coordinates are stored in PostgreSQL and used for map-based discovery.
+
+Reverse geocoding allows the Craft Detail page to display a human-readable location, such as city and country, instead of raw coordinates.
+
+Caching and rate-limiting mechanisms are used to reduce unnecessary external requests. External geocoding failures are handled without preventing the normal rendering of the Craft Detail page.
+
+Geocoding endpoints and related integration settings are configurable.
 
 ## 7. Security and Access Control
 
-Spring Security provides authentication and authorization mechanisms. Server-side access rules should reflect the platform's three primary access levels:
+Spring Security provides authentication and authorization through session-based authentication.
 
-| Role | Access |
+The application supports two authenticated user roles, `USER` and `ADMIN`, in addition to unauthenticated guest access.
+
+| Access level | Access |
 |---|---|
-| Guest | Public craft browsing, searching, and permitted public profile viewing |
-| Registered User | Guest capabilities plus craft management, social interactions, and account-specific operations |
-| Administrator | Authorized administrative and moderation operations |
+| Guest | Public Craft browsing, searching, map-based discovery, and permitted public profile viewing. |
+| Registered User (`USER`) | Guest capabilities plus Craft and Part management, Backstory contributions, social interactions, reports, and property requests. |
+| Administrator (`ADMIN`) | Authorized administrative, metadata management, report review, moderation, and dashboard operations. |
 
-Access to restricted functionality is enforced on the server side according to the authenticated user's permissions.
+Security and access-control mechanisms include:
+
+- Session-based authentication using the application session cookie.
+- Role-based authorization for administrative endpoints.
+- CSRF protection for state-changing requests.
+- Server-side ownership validation for user-owned resources.
+- Server-side validation of submitted data and property configurations.
+- Account-status validation and session invalidation where required.
+- Protection of restricted administrative review functionality.
+- Environment-variable-based management of sensitive credentials.
+
+Deactivated accounts are prevented from accessing authenticated functionality.
+
+Craft visibility and modification permissions depend on the Craft's status: `ACTIVE`, `DEACTIVATED`, or `SUSPENDED`.
+
+Owner-initiated deactivation and administrative suspension are treated as separate lifecycle operations. Report resolution does not automatically trigger moderation actions.
+
+Access restrictions are enforced on the server side and do not rely solely on frontend visibility controls.
 
 ## 8. Build and Deployment Workflow
 
-Source code is maintained in GitHub. The proposed workflow may use GitHub Actions to build the application and run automated tests. If container publishing and automated deployment are configured, the workflow can publish an application image to a container registry and deploy the application and database using Docker Compose on a suitable host.
+Source code, database migrations, tests, and technical documentation are maintained in a GitHub repository.
 
-Flyway is planned for version-controlled database schema migrations, if adopted during implementation. Database backups and persistent storage should be configured according to the chosen deployment environment.
+### 8.1 Build and Deployment
 
-The cloud host, container registry, image-storage provider, SMTP provider, and automation steps should be described as implemented only after they have been configured and tested.
+The application uses Maven for dependency management, compilation, testing, and packaging.
+
+The deployment workflow consists of:
+
+1. Implement and verify changes in the local development environment.
+2. Execute relevant automated and functional tests.
+3. Commit and push verified changes to the GitHub repository.
+4. Build the application container using the Dockerfile.
+5. Deploy the application to Render using the configured environment variables.
+6. Verify application startup, database migrations, and deployed functionality through smoke tests.
+
+### 8.2 Database Schema Management
+
+Flyway is used for version-controlled database schema migrations.
+
+Migration files are maintained alongside the application source code and executed during application startup.
+
+Previously applied migration files are preserved to maintain migration history and checksum consistency. New schema changes are introduced through additional versioned migration files.
+
+Hibernate validates the application entity mappings against the database schema rather than managing schema evolution independently.
+
+Database migrations are tested locally before deployment to the cloud environment.
+
+### 8.3 Testing and Release Management
+
+Automated unit and integration tests support verification of business rules, authorization, persistence, and regression scenarios.
+
+Deployment smoke tests verify the availability and essential functionality of the deployed application.
+
+The final delivery is associated with the `v0.9` GitHub pre-release, tagged from the intended commit on the `main` branch.
+
+Release documentation identifies implemented functionality, known limitations, test results, and deployment information.
 
 ## 9. Architectural Decisions and Trade-offs
 
 | Decision | Rationale |
 |---|---|
-| Modular Monolith | Separates responsibilities without the operational overhead of microservices. |
+| Modular Monolith | Separates functional responsibilities without the operational overhead of microservices. |
 | Spring Boot with Thymeleaf | Supports server-side rendered pages without a separate frontend deployment. |
 | Controller–Service–Repository layering | Separates HTTP handling, business logic, and persistence. |
-| PostgreSQL with JPA/Hibernate | Provides relational storage with object-relational mapping in the application. |
-| Separate application and database containers | Allows the application runtime and database to be managed independently. |
-| Shared integration interfaces | Reduces coupling between business logic and external providers. |
-| Docker Compose | Simplifies local orchestration and deployment of the two containers. |
+| PostgreSQL with JPA/Hibernate | Provides relational storage, referential integrity, and object-relational mapping within the application. |
+| Metadata-driven property model | Supports configurable Craft and Part properties without requiring application code changes for every new property definition. |
+| Separate application and database runtimes | Allows application deployment and database persistence to be managed independently. |
+| Cloudinary image storage | Keeps uploaded image files independent of the application container and relational database. |
+| Leaflet and OpenStreetMap | Provide map-based discovery and geographical location functionality without maintaining a separate geographical database. |
+| Flyway migrations | Provide repeatable and version-controlled database schema evolution. |
+| Session-based authentication | Supports the server-side rendering architecture without introducing unnecessary token-management complexity. |
+| Container-based Render deployment | Provides a manageable and reproducible cloud deployment approach for a single-developer project. |
 
 ### Benefits
 
 - One application is simpler to build, test, and deploy than multiple microservices.
-- Modules provide clear responsibility boundaries.
+- Logical modules and layers provide clear responsibility boundaries.
 - Thymeleaf reduces the complexity of maintaining a separate frontend application.
-- The database can be managed independently and stored in a persistent volume.
-- Integration interfaces make it easier to change external providers.
+- Metadata-driven properties support extensibility without introducing new database columns for each property.
+- Database persistence and image storage are independent of the application container.
+- Versioned migrations support controlled database evolution across environments.
+- External-service integration components reduce coupling between business logic and service providers.
 
 ### Trade-offs
 
-- All modules share the same runtime and deployment lifecycle.
+- All functional modules share the same application runtime and deployment lifecycle.
 - Modules cannot be independently deployed or scaled as separate services.
-- Module boundaries must be maintained through code organization and service-level communication.
-- Two containers require configuration for networking, credentials, environment variables, and persistent storage.
+- Logical module boundaries must be maintained through code organization and service-level communication.
+- Dynamic property definitions introduce additional validation and query complexity.
+- Image and geographical functionality depend on external-service availability and usage limits.
+- In-memory geocoding caches are not retained across application restarts.
+- Application and database configuration must be managed consistently across local and cloud environments.
+- Database schema changes require careful coordination with application deployment.
 
 ## 10. Summary
 
-The Indigenous Craft Platform uses a **Spring Boot Modular Monolith** with Thymeleaf server-side rendering and PostgreSQL persistence. The application is organized into the `User`, `Craft`, `Property`, `Moderation`, and `Admin` modules, with shared functionality in `Common`.
+The Indigenous Craft Platform uses a **Spring Boot Modular Monolith** with Thymeleaf server-side rendering, Bootstrap, JavaScript, and PostgreSQL persistence.
 
-The Spring Boot application and PostgreSQL database are planned to run in separate Docker containers managed through Docker Compose. Optional external integrations include image storage, SMTP email delivery, and browser-based map display using Leaflet and OpenStreetMap.
+The application is organized into the logical `User`, `Craft`, `Property`, `Moderation`, and `Admin` modules, supported by shared technical functionality.
 
-This architecture balances implementation simplicity and maintainability while keeping functional responsibilities clearly separated.
+The application follows Controller–Service–Repository layering and uses Spring Security for authentication and authorization, Spring Data JPA / Hibernate for persistence, and Flyway for database schema management.
+
+Local development uses a locally running Spring Boot application and containerized PostgreSQL. Cloud deployment uses a containerized Spring Boot application hosted on Render with a separate PostgreSQL database.
+
+Cloudinary provides image storage, while Leaflet and OpenStreetMap services support map-based discovery, location selection, and reverse geocoding.
+
+This architecture balances implementation simplicity, extensibility, data integrity, and maintainability while remaining appropriate for the project's single-developer scope.

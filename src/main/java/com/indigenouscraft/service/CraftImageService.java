@@ -3,7 +3,6 @@ package com.indigenouscraft.service;
 import com.indigenouscraft.entity.Craft;
 import com.indigenouscraft.entity.CraftImage;
 import com.indigenouscraft.repository.CraftImageRepository;
-import com.indigenouscraft.repository.CraftRepository;
 import jakarta.persistence.EntityNotFoundException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -19,16 +18,16 @@ public class CraftImageService {
     private static final int MAX_IMAGES_PER_CRAFT = 10;
     private static final long MAX_FILE_SIZE = 5 * 1024 * 1024;
 
-    private final CraftRepository craftRepository;
+    private final CraftService crafts;
     private final CraftImageRepository craftImageRepository;
     private final ImageStorageService imageStorageService;
 
     public CraftImageService(
-            CraftRepository craftRepository,
+            CraftService crafts,
             CraftImageRepository craftImageRepository,
             ImageStorageService imageStorageService
     ) {
-        this.craftRepository = craftRepository;
+        this.crafts = crafts;
         this.craftImageRepository = craftImageRepository;
         this.imageStorageService = imageStorageService;
     }
@@ -40,9 +39,7 @@ public class CraftImageService {
 
     @Transactional
     public void deleteImage(Long craftId, Long imageId, Long userId) {
-        craftRepository.findByIdAndUser_Id(craftId, userId)
-                .orElseThrow(() -> new EntityNotFoundException(
-                        "Craft not found or access denied."));
+        crafts.lockOwnedEditableCraft(craftId, userId);
 
         CraftImage image = craftImageRepository.findByIdAndCraftId(imageId, craftId)
                 .orElseThrow(() -> new EntityNotFoundException("Craft image not found."));
@@ -66,10 +63,7 @@ public class CraftImageService {
             List<MultipartFile> files
     ) {
         // 1. Check whether the Craft belongs to the user
-        Craft craft = craftRepository.findByIdAndUser_Id(craftId, userId)
-                .orElseThrow(() ->
-                        new EntityNotFoundException("Craft not found or access denied.")
-                );
+        Craft craft = crafts.lockOwnedEditableCraft(craftId, userId);
 
         // 2. Remove empty files
         List<MultipartFile> validFiles = files.stream()

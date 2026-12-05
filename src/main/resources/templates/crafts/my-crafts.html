@@ -39,19 +39,20 @@
                     <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
                         <h2 class="h5 fw-semibold mb-0" th:text="${craft.title}"></h2>
                         <span th:if="${craft.active}" class="status-pill status-pill-active">Active</span>
-                        <span th:unless="${craft.active}" class="status-pill status-pill-inactive">Deactivated</span>
+                        <span th:unless="${craft.active}" class="status-pill status-pill-inactive" th:text="${craft.status}"></span>
                     </div>
                     <p class="craft-description-preview mb-3" th:text="${craft.description}"></p>
+                    <p th:if="${craft.suspended}" class="small text-muted">Only an administrator can reactivate this Craft.</p>
                     <div class="craft-actions mt-auto">
                         <a class="btn btn-outline-primary btn-sm"
                            th:href="@{/crafts/{id}(id=${craft.id})}">View Details</a>
-                        <a class="btn btn-outline-secondary btn-sm"
+                        <a th:unless="${craft.suspended}" class="btn btn-outline-secondary btn-sm"
                            th:href="@{/crafts/{id}/edit(id=${craft.id})}">Edit</a>
                         <form th:if="${craft.active}"
                               th:action="@{/crafts/{id}/deactivate(id=${craft.id})}" method="post" class="m-0">
                             <button class="btn btn-outline-danger btn-sm" type="submit">Deactivate</button>
                         </form>
-                        <form th:unless="${craft.active}"
+                        <form th:if="${craft.status.name() == 'DEACTIVATED'}"
                               th:action="@{/crafts/{id}/reactivate(id=${craft.id})}" method="post" class="m-0">
                             <button class="btn btn-outline-success btn-sm" type="submit">Reactivate</button>
                         </form>

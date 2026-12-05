@@ -1,0 +1,3488 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Indigenous Craft Platform",
+    "version": "1.0.0",
+    "description": "Spring MVC pages, form submissions and JSON endpoints. Authentication uses the same browser session for USER and ADMIN. State-changing requests require the session's CSRF token; supply it as a form field or X-CSRF-TOKEN header."
+  },
+  "paths": {
+    "/": {
+      "get": {
+        "tags": [
+          "Discovery"
+        ],
+        "summary": "Redirect to Discovery",
+        "responses": {
+          "302": {
+            "$ref": "#/components/responses/Redirect"
+          }
+        }
+      }
+    },
+    "/register": {
+      "get": {
+        "tags": [
+          "Accounts"
+        ],
+        "summary": "Display registration form",
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Html"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Accounts"
+        ],
+        "summary": "Register a USER account",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Csrf"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/RegistrationForm"
+              },
+              "example": {
+                "name": "Aylin",
+                "surname": "Example",
+                "email": "aylin@example.invalid",
+                "password": "example-password"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Html"
+          },
+          "302": {
+            "$ref": "#/components/responses/Redirect"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          }
+        }
+      }
+    },
+    "/login": {
+      "get": {
+        "tags": [
+          "Accounts"
+        ],
+        "summary": "Display sign-in form",
+        "parameters": [
+          {
+            "name": "error",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "logout",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Html"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Accounts"
+        ],
+        "summary": "Authenticate and establish a session",
+        "description": "Successful login redirects to /discovery and records one login event. Failed login redirects to /login?error.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Csrf"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/LoginForm"
+              }
+            }
+          }
+        },
+        "responses": {
+          "302": {
+            "$ref": "#/components/responses/Redirect"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          }
+        }
+      }
+    },
+    "/logout": {
+      "post": {
+        "tags": [
+          "Accounts"
+        ],
+        "summary": "End the session",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Csrf"
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "_csrf": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "302": {
+            "$ref": "#/components/responses/Redirect"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          }
+        }
+      }
+    },
+    "/discovery": {
+      "get": {
+        "tags": [
+          "Discovery"
+        ],
+        "summary": "Browse or search Crafts",
+        "description": "Repeat pv.<attributeId> for property values. Numeric filters use pn.<attributeId> for value, po.<attributeId> for comparison, and pu.<attributeId> for unit.",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "categoryIds",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "format": "int64"
+              }
+            },
+            "description": "Repeat the parameter for multiple categories."
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "default": 0,
+              "minimum": 0
+            }
+          },
+          {
+            "name": "view",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "grid",
+                "map"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Html"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          }
+        }
+      }
+    },
+    "/discovery/map/crafts": {
+      "get": {
+        "tags": [
+          "Discovery"
+        ],
+        "summary": "Find Crafts within map bounds",
+        "description": "Repeat pv.<attributeId> for property values. Numeric filters use pn.<attributeId> for value, po.<attributeId> for comparison, and pu.<attributeId> for unit.",
+        "parameters": [
+          {
+            "name": "south",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "number",
+              "format": "double"
+            }
+          },
+          {
+            "name": "north",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "number",
+              "format": "double"
+            }
+          },
+          {
+            "name": "west",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "number",
+              "format": "double"
+            }
+          },
+          {
+            "name": "east",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "number",
+              "format": "double"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "categoryIds",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "format": "int64"
+              }
+            },
+            "description": "Repeat the parameter for multiple categories."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "JSON result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MapResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          }
+        }
+      }
+    },
+    "/discovery/map/geocode": {
+      "get": {
+        "tags": [
+          "Discovery"
+        ],
+        "summary": "Geocode a location",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "JSON result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GeocodingResult"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      }
+    },
+    "/discovery/map/geocode/options": {
+      "get": {
+        "tags": ["Discovery"],
+        "summary": "Search for up to five location options",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": true,
+            "schema": { "type": "string" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Location options ordered by the provider. An unmatched query returns an empty array.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": { "$ref": "#/components/schemas/GeocodingResult" }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/discovery/filters": {
+      "get": {
+        "tags": [
+          "Discovery"
+        ],
+        "summary": "List available Discovery filters",
+        "parameters": [
+          {
+            "name": "categoryIds",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "format": "int64"
+              }
+            },
+            "description": "Repeat the parameter for multiple categories."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "JSON result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PropertyFilter"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/discovery/suggestions": {
+      "get": {
+        "tags": [
+          "Discovery"
+        ],
+        "summary": "Suggest shared and previously used property values",
+        "parameters": [
+          {
+            "name": "attributeId",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "categoryIds",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "format": "int64"
+              }
+            },
+            "description": "Repeat the parameter for multiple categories."
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "JSON result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          }
+        }
+      }
+    },
+    "/crafts/attributes": {
+      "get": {
+        "tags": [
+          "Crafts"
+        ],
+        "summary": "Load Craft property definitions",
+        "parameters": [
+          {
+            "name": "categoryIds",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "format": "int64"
+              }
+            },
+            "description": "Repeat the parameter for multiple categories."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "JSON result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PropertyDefinition"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/crafts/part-attributes": {
+      "get": {
+        "tags": [
+          "Crafts"
+        ],
+        "summary": "Load Part property definitions",
+        "parameters": [
+          {
+            "name": "categoryIds",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "format": "int64"
+              }
+            },
+            "description": "Repeat the parameter for multiple categories."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "JSON result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PropertyDefinition"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/crafts/my": {
+      "get": {
+        "tags": [
+          "Crafts"
+        ],
+        "summary": "List owned Crafts",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Html"
+          },
+          "302": {
+            "$ref": "#/components/responses/Redirect"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          }
+        }
+      }
+    },
+    "/crafts/new": {
+      "get": {
+        "tags": [
+          "Crafts"
+        ],
+        "summary": "Display Craft creation form",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Html"
+          },
+          "302": {
+            "$ref": "#/components/responses/Redirect"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          }
+        }
+      }
+    },
+    "/crafts": {
+      "post": {
+        "tags": [
+          "Crafts"
+        ],
+        "summary": "Create a Craft and its Parts and images",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Csrf"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/CraftForm"
+              }
+            }
+          }
+        },
+        "responses": {
+          "302": {
+            "$ref": "#/components/responses/Redirect"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          }
+        }
+      }
+    },
+    "/crafts/{id}": {
+      "get": {
+        "tags": [
+          "Crafts"
+        ],
+        "summary": "Display Craft details",
+        "description": "Active Crafts are public. A suspended Craft is available here only as a read-only page for the signed-in owner. Administrators can use the protected review route.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Html"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Crafts"
+        ],
+        "summary": "Save Craft, Parts and newly selected images",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Csrf"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/CraftForm"
+              }
+            }
+          }
+        },
+        "responses": {
+          "302": {
+            "$ref": "#/components/responses/Redirect"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      }
+    },
+    "/crafts/{id}/origin": {
+      "get": {
+        "tags": ["Crafts"],
+        "summary": "Resolve the origin label for a visible Craft",
+        "description": "Follows Craft Detail visibility rules, including the suspended-owner exception.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": { "type": "integer", "format": "int64" }
+          }
+        ],
+        "responses": {
+          "200": { "$ref": "#/components/responses/CraftOrigin" },
+          "204": { "description": "No origin label is available." },
+          "404": { "$ref": "#/components/responses/NotFound" }
+        }
+      }
+    },
+    "/crafts/{id}/edit": {
+      "get": {
+        "tags": [
+          "Crafts"
+        ],
+        "summary": "Display the owner's Craft edit form",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Html"
+          },
+          "302": {
+            "$ref": "#/components/responses/Redirect"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      }
+    },
+    "/crafts/{id}/images": {
+      "post": {
+        "tags": [
+          "Crafts"
+        ],
+        "summary": "Upload Craft images",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Csrf"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/ImageUpload"
+              }
+            }
+          }
+        },
+        "responses": {
+          "302": {
+            "$ref": "#/components/responses/Redirect"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          }
+        }
+      }
+    },
+    "/crafts/{id}/images/{imageId}/delete": {
+      "post": {
+        "tags": [
+          "Crafts"
+        ],
+        "summary": "Remove a saved Craft image",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "in": "path",
+            "name": "imageId",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Csrf"
+          }
+        ],
+        "responses": {
+          "302": {
+            "$ref": "#/components/responses/Redirect"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      }
+    },
+    "/crafts/{id}/parts/{partId}/images/{imageId}/delete": {
+      "post": {
+        "tags": [
+          "Crafts"
+        ],
+        "summary": "Remove a saved Part image",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "in": "path",
+            "name": "partId",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "in": "path",
+            "name": "imageId",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Csrf"
+          }
+        ],
+        "responses": {
+          "302": {
+            "$ref": "#/components/responses/Redirect"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      }
+    },
+    "/crafts/{id}/deactivate": {
+      "post": {
+        "tags": [
+          "Crafts"
+        ],
+        "summary": "Deactivate an owned active Craft",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Csrf"
+          }
+        ],
+        "responses": {
+          "302": {
+            "$ref": "#/components/responses/Redirect"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          }
+        }
+      }
+    },
+    "/crafts/{id}/reactivate": {
+      "post": {
+        "tags": [
+          "Crafts"
+        ],
+        "summary": "Reactivate an owned deactivated Craft",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Csrf"
+          }
+        ],
+        "responses": {
+          "302": {
+            "$ref": "#/components/responses/Redirect"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          }
+        }
+      }
+    },
+    "/crafts/{craftId}/backstories": {
+      "post": {
+        "tags": [
+          "Crafts"
+        ],
+        "summary": "Add a Backstory",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "craftId",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Csrf"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/BackstoryForm"
+              }
+            }
+          }
+        },
+        "responses": {
+          "302": {
+            "$ref": "#/components/responses/Redirect"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      }
+    },
+    "/crafts/{craftId}/backstories/{backstoryId}": {
+      "post": {
+        "tags": [
+          "Crafts"
+        ],
+        "summary": "Edit an authored Backstory",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "craftId",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "in": "path",
+            "name": "backstoryId",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Csrf"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/BackstoryForm"
+              }
+            }
+          }
+        },
+        "responses": {
+          "302": {
+            "$ref": "#/components/responses/Redirect"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      }
+    },
+    "/crafts/{craftId}/backstories/{backstoryId}/delete": {
+      "post": {
+        "tags": [
+          "Crafts"
+        ],
+        "summary": "Remove an authored Backstory",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "craftId",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "in": "path",
+            "name": "backstoryId",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Csrf"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "returnToEdit": {
+                    "type": "boolean"
+                  },
+                  "_csrf": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "302": {
+            "$ref": "#/components/responses/Redirect"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      }
+    },
+    "/crafts/{craftId}/comments": {
+      "post": {
+        "tags": [
+          "Crafts"
+        ],
+        "summary": "Add a Craft comment",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "craftId",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Csrf"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/CommentForm"
+              }
+            }
+          }
+        },
+        "responses": {
+          "302": {
+            "$ref": "#/components/responses/Redirect"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      }
+    },
+    "/crafts/{craftId}/comments/{id}": {
+      "post": {
+        "tags": [
+          "Crafts"
+        ],
+        "summary": "Edit an authored comment",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "craftId",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Csrf"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/CommentForm"
+              }
+            }
+          }
+        },
+        "responses": {
+          "302": {
+            "$ref": "#/components/responses/Redirect"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      }
+    },
+    "/crafts/{id}/reports": {
+      "post": {
+        "tags": [
+          "Crafts"
+        ],
+        "summary": "Report a Craft",
+        "description": "Send X-Modal-Submission: true for a 204 success or a JSON validation, target, or duplicate error. A regular HTML form submission redirects with feedback.",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Csrf"
+          },
+          {
+            "$ref": "#/components/parameters/ModalSubmission"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/ReportForm"
+              },
+              "example": {
+                "reason": "OTHER",
+                "description": "The listed origin is incorrect."
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Modal submission accepted and saved as a pending report."
+          },
+          "400": {
+            "$ref": "#/components/responses/ModalError"
+          },
+          "302": {
+            "$ref": "#/components/responses/Redirect"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "description": "Craft unavailable. Modal submissions receive a JSON message.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModalError"
+                }
+              }
+            }
+          },
+          "409": {
+            "$ref": "#/components/responses/ModalError"
+          }
+        }
+      }
+    },
+    "/crafts/{craftId}/comments/{id}/reports": {
+      "post": {
+        "tags": [
+          "Crafts"
+        ],
+        "summary": "Report a comment",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "craftId",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Csrf"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/ReportForm"
+              },
+              "example": {
+                "reason": "OTHER",
+                "description": "The listed origin is incorrect."
+              }
+            }
+          }
+        },
+        "responses": {
+          "302": {
+            "$ref": "#/components/responses/Redirect"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      }
+    },
+    "/users/{id}/reports": {
+      "post": {
+        "tags": [
+          "Profiles"
+        ],
+        "summary": "Report a user",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Csrf"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/ReportForm"
+              },
+              "example": {
+                "reason": "OTHER",
+                "description": "The listed origin is incorrect."
+              }
+            }
+          }
+        },
+        "responses": {
+          "302": {
+            "$ref": "#/components/responses/Redirect"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      }
+    },
+    "/users/{id}": {
+      "get": {
+        "tags": [
+          "Profiles"
+        ],
+        "summary": "Display a public profile",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "default": 0,
+              "minimum": 0
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Html"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      }
+    },
+    "/users/{id}/followers": {
+      "get": {
+        "tags": [
+          "Profiles"
+        ],
+        "summary": "Display followers",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "default": 0,
+              "minimum": 0
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Html"
+          },
+          "302": {
+            "$ref": "#/components/responses/Redirect"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          }
+        }
+      }
+    },
+    "/users/{id}/following": {
+      "get": {
+        "tags": [
+          "Profiles"
+        ],
+        "summary": "Display following",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "default": 0,
+              "minimum": 0
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Html"
+          },
+          "302": {
+            "$ref": "#/components/responses/Redirect"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          }
+        }
+      }
+    },
+    "/users/{id}/follow": {
+      "post": {
+        "tags": [
+          "Profiles"
+        ],
+        "summary": "Follow an account",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Csrf"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "JSON result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FollowResponse"
+                },
+                "example": {
+                  "following": true,
+                  "followerCount": 3
+                }
+              }
+            }
+          },
+          "302": {
+            "$ref": "#/components/responses/Redirect"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Profiles"
+        ],
+        "summary": "Unfollow an account",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Csrf"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "JSON result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FollowResponse"
+                },
+                "example": {
+                  "following": false,
+                  "followerCount": 3
+                }
+              }
+            }
+          },
+          "302": {
+            "$ref": "#/components/responses/Redirect"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          }
+        }
+      }
+    },
+    "/metadata-requests/new": {
+      "get": {
+        "tags": [
+          "Metadata requests"
+        ],
+        "summary": "Display new shared property request form",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Html"
+          },
+          "302": {
+            "$ref": "#/components/responses/Redirect"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Metadata requests"
+        ],
+        "summary": "Submit a new shared property request",
+        "description": "Send X-Modal-Submission: true for a 204 success or a JSON validation error. A regular HTML form submission redirects on success and renders the form on validation failure.",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Csrf"
+          },
+          {
+            "$ref": "#/components/parameters/ModalSubmission"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/MetadataRequestForm"
+              },
+              "example": {
+                "proposedName": "Fiber origin",
+                "description": "Describe where the fiber was grown."
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Modal submission accepted and saved as a pending property request."
+          },
+          "400": {
+            "$ref": "#/components/responses/ModalError"
+          },
+          "200": {
+            "$ref": "#/components/responses/Html"
+          },
+          "302": {
+            "$ref": "#/components/responses/Redirect"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          }
+        }
+      }
+    },
+    "/admin": {
+      "get": {
+        "tags": [
+          "Administration"
+        ],
+        "summary": "Open the Admin Panel",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "x-required-role": "ADMIN",
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Html"
+          },
+          "302": {
+            "$ref": "#/components/responses/Redirect"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          }
+        }
+      }
+    },
+    "/admin/dashboard": {
+      "get": {
+        "tags": [
+          "Administration"
+        ],
+        "summary": "Display current calendar metrics",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "x-required-role": "ADMIN",
+        "parameters": [
+          {
+            "name": "period",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "day",
+                "week",
+                "month"
+              ],
+              "default": "day"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Html"
+          },
+          "302": {
+            "$ref": "#/components/responses/Redirect"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          }
+        }
+      }
+    },
+    "/admin/lookup": {
+      "get": {
+        "tags": [
+          "Administration"
+        ],
+        "summary": "Open a protected record review by ID",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "x-required-role": "ADMIN",
+        "parameters": [
+          {
+            "name": "target",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "CRAFT",
+                "USER"
+              ]
+            }
+          },
+          {
+            "name": "id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "302": {
+            "$ref": "#/components/responses/Redirect"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          }
+        }
+      }
+    },
+    "/admin/crafts/{id}": {
+      "get": {
+        "tags": [
+          "Administration"
+        ],
+        "summary": "Review a Craft in any status",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "x-required-role": "ADMIN",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Html"
+          },
+          "302": {
+            "$ref": "#/components/responses/Redirect"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      }
+    },
+    "/admin/crafts/{id}/origin": {
+      "get": {
+        "tags": ["Administration"],
+        "summary": "Resolve the origin label during Craft review",
+        "security": [{ "sessionCookie": [] }],
+        "x-required-role": "ADMIN",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": { "type": "integer", "format": "int64" }
+          }
+        ],
+        "responses": {
+          "200": { "$ref": "#/components/responses/CraftOrigin" },
+          "204": { "description": "No origin label is available." },
+          "302": { "$ref": "#/components/responses/Redirect" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/NotFound" }
+        }
+      }
+    },
+    "/admin/crafts/{id}/suspend": {
+      "post": {
+        "tags": [
+          "Administration"
+        ],
+        "summary": "Suspend an active or deactivated Craft",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "x-required-role": "ADMIN",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Csrf"
+          }
+        ],
+        "responses": {
+          "302": {
+            "$ref": "#/components/responses/Redirect"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          }
+        }
+      }
+    },
+    "/admin/crafts/{id}/reactivate": {
+      "post": {
+        "tags": [
+          "Administration"
+        ],
+        "summary": "Reactivate a suspended or deactivated Craft",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "x-required-role": "ADMIN",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Csrf"
+          }
+        ],
+        "responses": {
+          "302": {
+            "$ref": "#/components/responses/Redirect"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          }
+        }
+      }
+    },
+    "/admin/crafts/{craftId}/comments/{id}/delete": {
+      "post": {
+        "tags": [
+          "Administration"
+        ],
+        "summary": "Soft-delete a comment",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "x-required-role": "ADMIN",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "craftId",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Csrf"
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "returnToReview": {
+                    "type": "boolean"
+                  },
+                  "_csrf": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "302": {
+            "$ref": "#/components/responses/Redirect"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      }
+    },
+    "/admin/users/{id}": {
+      "get": {
+        "tags": [
+          "Administration"
+        ],
+        "summary": "Review a user account and its owned Crafts",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "x-required-role": "ADMIN",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Html"
+          },
+          "302": {
+            "$ref": "#/components/responses/Redirect"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      }
+    },
+    "/admin/users/{id}/deactivate": {
+      "post": {
+        "tags": [
+          "Administration"
+        ],
+        "summary": "Deactivate a user account",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "x-required-role": "ADMIN",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Csrf"
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "returnToProfile": {
+                    "type": "boolean"
+                  },
+                  "_csrf": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "$ref": "#/components/responses/NoContent"
+          },
+          "302": {
+            "$ref": "#/components/responses/Redirect"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          }
+        }
+      }
+    },
+    "/admin/users/{id}/reactivate": {
+      "post": {
+        "tags": [
+          "Administration"
+        ],
+        "summary": "Reactivate a user account",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "x-required-role": "ADMIN",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Csrf"
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "returnToProfile": {
+                    "type": "boolean"
+                  },
+                  "_csrf": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "$ref": "#/components/responses/NoContent"
+          },
+          "302": {
+            "$ref": "#/components/responses/Redirect"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          }
+        }
+      }
+    },
+    "/admin/metadata": {
+      "get": {
+        "tags": [
+          "Administration"
+        ],
+        "summary": "Open Metadata Management",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "x-required-role": "ADMIN",
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Html"
+          },
+          "302": {
+            "$ref": "#/components/responses/Redirect"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          }
+        }
+      }
+    },
+    "/admin/metadata/properties/{id}": {
+      "get": {
+        "tags": [
+          "Administration"
+        ],
+        "summary": "Display a property definition and permitted actions",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "x-required-role": "ADMIN",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Html"
+          },
+          "302": {
+            "$ref": "#/components/responses/Redirect"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      }
+    },
+    "/admin/metadata/properties": {
+      "post": {
+        "tags": [
+          "Administration"
+        ],
+        "summary": "Create a shared property definition",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "x-required-role": "ADMIN",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Csrf"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/PropertyDefinitionForm"
+              },
+              "example": {
+                "name": "Fiber origin",
+                "type": "CHOICE",
+                "applicableLevel": "BOTH",
+                "common": false,
+                "categoryIds": [
+                  7
+                ],
+                "options[0].value": "Forest",
+                "options[0].description": "Fiber gathered from a forest."
+              }
+            }
+          }
+        },
+        "responses": {
+          "302": {
+            "$ref": "#/components/responses/Redirect"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          }
+        }
+      }
+    },
+    "/admin/metadata/properties/{id}/name": {
+      "post": {
+        "tags": [
+          "Administration"
+        ],
+        "summary": "Rename a property",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "x-required-role": "ADMIN",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Csrf"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/PropertyNameForm"
+              }
+            }
+          }
+        },
+        "responses": {
+          "302": {
+            "$ref": "#/components/responses/Redirect"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      }
+    },
+    "/admin/metadata/properties/{id}/categories": {
+      "post": {
+        "tags": [
+          "Administration"
+        ],
+        "summary": "Add a category association",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "x-required-role": "ADMIN",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Csrf"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/CategoryLinkForm"
+              }
+            }
+          }
+        },
+        "responses": {
+          "302": {
+            "$ref": "#/components/responses/Redirect"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      }
+    },
+    "/admin/metadata/properties/{id}/options": {
+      "post": {
+        "tags": [
+          "Administration"
+        ],
+        "summary": "Add a predefined option",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "x-required-role": "ADMIN",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Csrf"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/PropertyOptionForm"
+              }
+            }
+          }
+        },
+        "responses": {
+          "302": {
+            "$ref": "#/components/responses/Redirect"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      }
+    },
+    "/admin/metadata/properties/{id}/options/{optionId}/description": {
+      "post": {
+        "tags": [
+          "Administration"
+        ],
+        "summary": "Update an option's description",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "x-required-role": "ADMIN",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "in": "path",
+            "name": "optionId",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Csrf"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/OptionDescriptionForm"
+              }
+            }
+          }
+        },
+        "responses": {
+          "302": {
+            "$ref": "#/components/responses/Redirect"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      }
+    },
+    "/admin/metadata-requests": {
+      "get": {
+        "tags": [
+          "Administration"
+        ],
+        "summary": "Review and filter metadata requests",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "x-required-role": "ADMIN",
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "PENDING",
+                "ACCEPTED",
+                "REJECTED"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Html"
+          },
+          "302": {
+            "$ref": "#/components/responses/Redirect"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          }
+        }
+      }
+    },
+    "/admin/metadata-requests/{id}/accept": {
+      "post": {
+        "tags": [
+          "Administration"
+        ],
+        "summary": "Accept a pending metadata request",
+        "description": "Only records the review decision. Target content and the metadata catalog are managed separately.",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "x-required-role": "ADMIN",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Csrf"
+          }
+        ],
+        "responses": {
+          "302": {
+            "$ref": "#/components/responses/Redirect"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          }
+        }
+      }
+    },
+    "/admin/metadata-requests/{id}/reject": {
+      "post": {
+        "tags": [
+          "Administration"
+        ],
+        "summary": "Reject a pending metadata request",
+        "description": "Only records the review decision. Target content and the metadata catalog are managed separately.",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "x-required-role": "ADMIN",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Csrf"
+          }
+        ],
+        "responses": {
+          "302": {
+            "$ref": "#/components/responses/Redirect"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          }
+        }
+      }
+    },
+    "/admin/reports": {
+      "get": {
+        "tags": [
+          "Administration"
+        ],
+        "summary": "Review and filter reports",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "x-required-role": "ADMIN",
+        "parameters": [
+          {
+            "name": "targetType",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "CRAFT",
+                "USER",
+                "COMMENT"
+              ]
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "PENDING",
+                "ACCEPTED",
+                "REJECTED"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Html"
+          },
+          "302": {
+            "$ref": "#/components/responses/Redirect"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          }
+        }
+      }
+    },
+    "/admin/reports/{id}/accept": {
+      "post": {
+        "tags": [
+          "Administration"
+        ],
+        "summary": "Accept a pending report",
+        "description": "Only records the review decision. Target content and the metadata catalog are managed separately.",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "x-required-role": "ADMIN",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Csrf"
+          }
+        ],
+        "responses": {
+          "302": {
+            "$ref": "#/components/responses/Redirect"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          }
+        }
+      }
+    },
+    "/admin/reports/{id}/reject": {
+      "post": {
+        "tags": [
+          "Administration"
+        ],
+        "summary": "Reject a pending report",
+        "description": "Only records the review decision. Target content and the metadata catalog are managed separately.",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "x-required-role": "ADMIN",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Csrf"
+          }
+        ],
+        "responses": {
+          "302": {
+            "$ref": "#/components/responses/Redirect"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "sessionCookie": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "JSESSIONID"
+      }
+    },
+    "parameters": {
+      "Csrf": {
+        "name": "X-CSRF-TOKEN",
+        "in": "header",
+        "required": false,
+        "description": "Supply the session CSRF token here or in the _csrf form field.",
+        "schema": {
+          "type": "string"
+        }
+      },
+      "ModalSubmission": {
+        "name": "X-Modal-Submission",
+        "in": "header",
+        "required": false,
+        "description": "Set to true to request a response suitable for asynchronous form submission.",
+        "schema": {
+          "type": "string",
+          "enum": ["true"]
+        }
+      }
+    },
+    "responses": {
+      "Html": {
+        "description": "Server-rendered HTML page",
+        "content": {
+          "text/html": {
+            "schema": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "Redirect": {
+        "description": "Redirect to the related application page or sign-in",
+        "headers": {
+          "Location": {
+            "schema": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "NoContent": {
+        "description": "Operation completed without a response body"
+      },
+      "BadRequest": {
+        "description": "Invalid request parameters or form values"
+      },
+      "ModalError": {
+        "description": "The modal submission was rejected. The message can be shown in the form.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ModalError"
+            }
+          }
+        }
+      },
+      "CraftOrigin": {
+        "description": "Human-readable Craft origin. The response uses Cache-Control: no-store.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "required": ["label"],
+              "properties": {
+                "label": { "type": "string", "example": "Istanbul, Türkiye" }
+              }
+            }
+          }
+        }
+      },
+      "Forbidden": {
+        "description": "Insufficient privileges, ownership required, or CSRF validation failed"
+      },
+      "NotFound": {
+        "description": "The requested resource is unavailable"
+      },
+      "Conflict": {
+        "description": "The requested action conflicts with the resource state"
+      }
+    },
+    "schemas": {
+      "ModalError": {
+        "type": "object",
+        "required": ["message"],
+        "properties": {
+          "message": {
+            "type": "string"
+          }
+        }
+      },
+      "RegistrationForm": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "surname": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string",
+            "format": "email"
+          },
+          "password": {
+            "type": "string",
+            "format": "password"
+          },
+          "_csrf": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "surname",
+          "email",
+          "password"
+        ]
+      },
+      "LoginForm": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "format": "email"
+          },
+          "password": {
+            "type": "string",
+            "format": "password"
+          },
+          "_csrf": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "email",
+          "password"
+        ]
+      },
+      "CraftForm": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "latitude": {
+            "type": "number",
+            "format": "double"
+          },
+          "longitude": {
+            "type": "number",
+            "format": "double"
+          },
+          "categoryIds": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          "newCategoryNames": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "files": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "binary"
+            }
+          },
+          "_csrf": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "title",
+          "description"
+        ],
+        "description": "Dynamic fields use indexed names such as attributeValues[0].attributeId, attributeValues[0].optionIds, parts[0].name, parts[0].propertiesSubmitted, parts[0].attributeValues[0].attributeId and parts[0].imageFiles. Supply id for an existing Part. The grouped files field holds Craft images."
+      },
+      "ImageUpload": {
+        "type": "object",
+        "properties": {
+          "files": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "binary"
+            }
+          },
+          "_csrf": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "files"
+        ]
+      },
+      "BackstoryForm": {
+        "type": "object",
+        "properties": {
+          "content": {
+            "type": "string",
+            "minLength": 1
+          },
+          "returnToEdit": {
+            "type": "boolean"
+          },
+          "_csrf": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "content"
+        ]
+      },
+      "CommentForm": {
+        "type": "object",
+        "properties": {
+          "content": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1024
+          },
+          "_csrf": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "content"
+        ]
+      },
+      "MetadataRequestForm": {
+        "type": "object",
+        "properties": {
+          "proposedName": {
+            "type": "string",
+            "maxLength": 255
+          },
+          "description": {
+            "type": "string"
+          },
+          "_csrf": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "proposedName",
+          "description"
+        ]
+      },
+      "ReportForm": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "enum": [
+              "SPAM",
+              "INAPPROPRIATE",
+              "MISLEADING",
+              "OTHER"
+            ]
+          },
+          "description": {
+            "type": "string",
+            "description": "Required when reason is OTHER."
+          },
+          "_csrf": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason"
+        ]
+      },
+      "PropertyDefinitionForm": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 255
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "TEXT",
+              "NUMBER",
+              "CHOICE",
+              "COLOR"
+            ]
+          },
+          "applicableLevel": {
+            "type": "string",
+            "enum": [
+              "CRAFT",
+              "PART",
+              "BOTH"
+            ]
+          },
+          "common": {
+            "type": "boolean"
+          },
+          "multiSelect": {
+            "type": "boolean"
+          },
+          "allowOther": {
+            "type": "boolean"
+          },
+          "categoryIds": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          "unitIds": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          "_csrf": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "type",
+          "applicableLevel",
+          "common"
+        ],
+        "description": "Optional predefined options use indexed fields options[n].value, options[n].description and options[n].colorHex."
+      },
+      "PropertyNameForm": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 255
+          },
+          "_csrf": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ]
+      },
+      "CategoryLinkForm": {
+        "type": "object",
+        "properties": {
+          "categoryId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "_csrf": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "categoryId"
+        ]
+      },
+      "PropertyOptionForm": {
+        "type": "object",
+        "properties": {
+          "value": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 300
+          },
+          "colorHex": {
+            "type": "string",
+            "pattern": "^#[0-9A-Fa-f]{6}$"
+          },
+          "_csrf": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "value"
+        ]
+      },
+      "OptionDescriptionForm": {
+        "type": "object",
+        "properties": {
+          "description": {
+            "type": "string",
+            "maxLength": 300
+          },
+          "_csrf": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "description"
+        ]
+      },
+      "FollowResponse": {
+        "type": "object",
+        "properties": {
+          "following": {
+            "type": "boolean"
+          },
+          "followerCount": {
+            "type": "integer",
+            "format": "int64"
+          }
+        },
+        "required": [
+          "following",
+          "followerCount"
+        ]
+      },
+      "MapMarker": {
+        "type": "object",
+        "properties": {
+          "craftId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "title": {
+            "type": "string"
+          },
+          "imageUrl": {
+            "type": "string",
+            "nullable": true
+          },
+          "latitude": {
+            "type": "number",
+            "format": "double"
+          },
+          "longitude": {
+            "type": "number",
+            "format": "double"
+          }
+        },
+        "required": [
+          "craftId",
+          "title",
+          "latitude",
+          "longitude"
+        ]
+      },
+      "MapResponse": {
+        "type": "object",
+        "properties": {
+          "markers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MapMarker"
+            }
+          },
+          "totalCount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "limitExceeded": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "markers",
+          "totalCount",
+          "limitExceeded"
+        ]
+      },
+      "GeocodingResult": {
+        "type": "object",
+        "properties": {
+          "displayName": {
+            "type": "string"
+          },
+          "latitude": {
+            "type": "number",
+            "format": "double"
+          },
+          "longitude": {
+            "type": "number",
+            "format": "double"
+          },
+          "south": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "north": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "west": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "east": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          }
+        }
+      },
+      "PropertyUnit": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "name": {
+            "type": "string"
+          },
+          "symbol": {
+            "type": "string"
+          }
+        }
+      },
+      "PropertyOption": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "value": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string",
+            "nullable": true
+          },
+          "colorHex": {
+            "type": "string",
+            "nullable": true
+          }
+        }
+      },
+      "PropertyDefinition": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "name": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "TEXT",
+              "NUMBER",
+              "CHOICE",
+              "COLOR"
+            ]
+          },
+          "multiSelect": {
+            "type": "boolean"
+          },
+          "allowOther": {
+            "type": "boolean"
+          },
+          "options": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PropertyOption"
+            }
+          },
+          "units": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PropertyUnit"
+            }
+          }
+        }
+      },
+      "PropertyFilter": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "name": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "TEXT",
+              "NUMBER",
+              "CHOICE",
+              "COLOR"
+            ]
+          },
+          "unitBased": {
+            "type": "boolean"
+          },
+          "units": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PropertyUnit"
+            }
+          }
+        }
+      }
+    }
+  }
+}

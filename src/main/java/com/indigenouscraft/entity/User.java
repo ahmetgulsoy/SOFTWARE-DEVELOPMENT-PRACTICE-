@@ -4,6 +4,8 @@ import com.indigenouscraft.enums.UserRole;
 import com.indigenouscraft.enums.UserStatus;
 import jakarta.persistence.*;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
 
 @Entity
 @Table(name = "users")
@@ -38,6 +40,13 @@ public class User {
 
     @Column(nullable = false, updatable = false)
     private LocalDateTime createdAt;
+
+    @OneToMany(mappedBy = "author")
+    private List<Backstory> backstories = new ArrayList<>();
+
+    public List<Backstory> getBackstories() {
+        return backstories;
+    }
 
     @PrePersist
     protected void onCreate() {

@@ -14,7 +14,26 @@
 <main class="container app-main py-4 py-lg-5">
     <header class="page-heading">
         <a class="small text-decoration-none" th:href="@{/discovery}">← Discover crafts</a>
-        <h1 class="mt-2" th:text="${craft.title}"></h1>
+        <div class="d-flex align-items-start justify-content-between gap-3 mt-2">
+            <h1 class="text-break" th:text="${craft.title}"></h1>
+            <div th:if="${viewerId != null and viewerId != craft.user.id}"
+                 class="position-relative flex-shrink-0">
+                <button class="btn btn-outline-secondary btn-sm craft-report-trigger" type="button"
+                        data-bs-toggle="modal" data-bs-target="#craft-report-modal"
+                        aria-haspopup="dialog" aria-label="Report Craft">
+                    <span class="fs-5" aria-hidden="true">&#9872;</span>
+                </button>
+                <span class="craft-report-tooltip position-absolute top-100 end-0 z-1 mt-1 px-2 py-1
+                             rounded small text-bg-dark text-nowrap pe-none" aria-hidden="true">Report Craft</span>
+            </div>
+        </div>
+        <p th:if="${craft.latitude != null and craft.longitude != null}" class="craft-origin mb-0 small"
+           th:attr="data-craft-origin=${adminReview} ? @{/admin/crafts/{id}/origin(id=${craft.id})} : @{/crafts/{id}/origin(id=${craft.id})}"
+           aria-live="polite" hidden>
+            <span class="craft-origin-pin" aria-hidden="true"></span>
+            <span data-origin-label></span>
+            <a class="ms-1 small text-muted" href="https://www.openstreetmap.org/copyright">© OpenStreetMap</a>
+        </p>
         <p class="mb-0">
             <span class="text-muted">Published by</span>
             <a th:if="${publisher.id != null}" th:href="@{/users/{id}(id=${publisher.id})}"
@@ -25,32 +44,35 @@
 
     <div th:if="${successMessage}" class="alert alert-success rounded-4" role="status"
          th:text="${successMessage}"></div>
-
-    <section class="section-card" aria-labelledby="craft-photos-heading">
-        <h2 id="craft-photos-heading" class="section-heading">Photos</h2>
-        <div th:if="${#lists.isEmpty(craftImages)}" class="photo-placeholder">No photos uploaded yet.</div>
-        <div th:unless="${#lists.isEmpty(craftImages)}" class="craft-photo-grid">
-            <div class="craft-photo-frame" th:each="craftImage : ${craftImages}">
-                <img th:src="${craftImage.imageUrl}"
-                     th:alt="|${craft.title} photo ${craftImage.position}|" loading="lazy">
-            </div>
-        </div>
+    <p th:if="${craft.suspended and adminReview != true}" class="alert alert-warning">
+        This Craft is suspended and available here in read-only mode. Only an administrator can reactivate it.
+    </p>
+    <section sec:authorize="hasRole('ADMIN')" class="section-card" aria-label="Craft moderation">
+        <p>Craft status <strong th:text="${craft.status}"></strong></p>
+        <form th:unless="${craft.suspended}" class="d-inline-block" method="post"
+              th:action="@{/admin/crafts/{id}/suspend(id=${craft.id})}"
+              onsubmit="return confirm('Suspend this Craft?')">
+            <button class="btn btn-outline-danger btn-sm">Suspend Craft</button>
+        </form>
+        <form th:unless="${craft.active}" class="d-inline-block" method="post"
+              th:action="@{/admin/crafts/{id}/reactivate(id=${craft.id})}"
+              onsubmit="return confirm('Reactivate this Craft?')">
+            <button class="btn btn-outline-success btn-sm">Reactivate Craft</button>
+        </form>
+        <a class="btn btn-outline-secondary btn-sm" th:href="@{/admin/users/{id}(id=${craft.user.id})}">Review owner</a>
     </section>
 
-    <div class="row g-3">
-        <div class="col-lg-7">
-            <section class="section-card h-100" aria-labelledby="description-heading">
-                <h2 id="description-heading" class="section-heading">Description</h2>
-                <p class="mb-0 text-break" style="white-space:pre-line" th:text="${craft.description}"></p>
-            </section>
-        </div>
-        <div class="col-lg-5" th:if="${craft.backstory != null and !craft.backstory.isEmpty()}">
-            <section class="section-card h-100" aria-labelledby="backstory-heading">
-                <h2 id="backstory-heading" class="section-heading">Backstory</h2>
-                <p class="mb-0 text-break" style="white-space:pre-line" th:text="${craft.backstory}"></p>
-            </section>
-        </div>
-    </div>
+    <section class="section-card" aria-labelledby="craft-photos-heading">
+        <h2 id="craft-photos-heading" class="section-heading">Craft Images</h2>
+        <div th:replace="~{fragments/image-gallery :: gallery(${craftImages}, ${craft.title})}"></div>
+    </section>
+
+    <section class="section-card" aria-labelledby="description-heading">
+        <h2 id="description-heading" class="section-heading">Description</h2>
+        <p class="mb-0 text-break" style="white-space:pre-line" th:text="${craft.description}"></p>
+    </section>
+
+    <section th:replace="~{fragments/backstories :: section(${craft.id}, ${craft.user.id}, false)}"></section>
 
     <section class="section-card" aria-labelledby="categories-heading">
         <h2 id="categories-heading" class="section-heading">Categories</h2>
@@ -73,6 +95,8 @@
                               class="property-color-swatch" aria-hidden="true"
                               th:style="|background-color:${value.colorHex}|"></span>
                         <span th:text="${value.label}"></span>
+                        <span th:if="${value.description != null and !value.description.isBlank()}"
+                              th:attr="data-property-label=${value.label},data-property-description=${value.description}"></span>
                     </span>
                 </dd>
             </div>
@@ -88,15 +112,8 @@
                     <p class="text-muted" th:if="${part.description != null and !part.description.isEmpty()}"
                        style="white-space:pre-line" th:text="${part.description}"></p>
 
-                    <div th:if="${#lists.isEmpty(partImagesById[part.id])}" class="photo-placeholder mb-3">
-                        No Part photos
-                    </div>
-                    <div th:unless="${#lists.isEmpty(partImagesById[part.id])}"
-                         class="craft-photo-grid part-photo-grid mb-3">
-                        <div class="craft-photo-frame" th:each="partImage : ${partImagesById[part.id]}">
-                            <img th:src="${partImage.imageUrl}"
-                                 th:alt="|${part.name} photo ${partImage.position}|" loading="lazy">
-                        </div>
+                    <div class="mb-3">
+                        <div th:replace="~{fragments/image-gallery :: gallery(${partImagesById[part.id]}, ${part.name})}"></div>
                     </div>
 
                     <section th:if="${partPropertiesById.containsKey(part.id)}">
@@ -110,6 +127,8 @@
                                               class="property-color-swatch" aria-hidden="true"
                                               th:style="|background-color:${value.colorHex}|"></span>
                                         <span th:text="${value.label}"></span>
+                                        <span th:if="${value.description != null and !value.description.isBlank()}"
+                                              th:attr="data-property-label=${value.label},data-property-description=${value.description}"></span>
                                     </span>
                                 </dd>
                             </div>
@@ -120,12 +139,14 @@
         </div>
     </section>
 
-    <section class="section-card" th:if="${craft.latitude != null and craft.longitude != null}"
-             aria-labelledby="origin-heading">
-        <h2 id="origin-heading" class="section-heading">Craft Origin</h2>
-        <p class="mb-0"><span class="text-muted">Latitude:</span> <span th:text="${craft.latitude}"></span>
-            <span class="text-muted ms-3">Longitude:</span> <span th:text="${craft.longitude}"></span></p>
-    </section>
+    <th:block th:replace="~{fragments/report-form :: feedback}"></th:block>
+    <th:block th:if="${viewerId != null and viewerId != craft.user.id}">
+        <div th:replace="~{fragments/submission-modal :: feedback}"></div>
+        <div th:replace="~{fragments/report-form :: modal('craft-report-modal', @{/crafts/{id}/reports(id=${craft.id})},
+             'Report Craft', 'Please tell us why you are reporting this Craft.')}"></div>
+        <script th:src="@{/js/submission-modal.js}" defer></script>
+    </th:block>
+    <section th:replace="~{fragments/comments :: section}"></section>
 
     <div class="craft-actions mt-4">
         <a sec:authorize="isAuthenticated()" class="btn btn-outline-primary" th:href="@{/crafts/my}">Back to My Crafts</a>
@@ -133,5 +154,9 @@
     </div>
 </main>
 <th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+<script th:src="@{/js/property-options.js}" defer></script>
+<script th:src="@{/js/craft-origin.js}" defer></script>
+<script th:src="@{/js/image-gallery.js}" defer></script>
+<script th:src="@{/js/backstories.js}" defer></script>
 </body>
 </html>

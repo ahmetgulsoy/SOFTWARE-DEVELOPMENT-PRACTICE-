@@ -12,7 +12,7 @@ The API documentation follows the OpenAPI 3.0.3 specification and covers the HTT
 | Application | Indigenous Craft Platform |
 | API Version | 1.0.0 |
 | API Specification | OpenAPI 3.0.3 |
-| Documentation Interface | Swagger UI |
+| Documentation Interface | This guide and the [consolidated OpenAPI specification](openapi.json) |
 | Backend Framework | Spring Boot |
 | Web Framework | Spring MVC |
 | Authentication | Session-based authentication |
@@ -47,7 +47,7 @@ The application supports two user roles:
 | Role | Description |
 |---|---|
 | USER | Access to authenticated member functionality, subject to ownership and business rules. |
-| ADMIN | Access to administrative account management operations. |
+| ADMIN | Access to member functionality, the Admin Panel, and administrative operations. |
 
 Public endpoints, including Craft Discovery and Public User Profiles, can be accessed without authentication.
 
@@ -100,6 +100,7 @@ The endpoints are organized into five functional groups.
 | GET | `/crafts/new` | Display the Craft creation form. |
 | POST | `/crafts` | Create a Craft with categories, attributes, Parts, location, and optional images. |
 | GET | `/crafts/{id}` | Display Craft details. |
+| GET | `/crafts/{id}/origin` | Resolve the origin label for a visible Craft. |
 | GET | `/crafts/{id}/edit` | Display the Craft editing form. |
 | POST | `/crafts/{id}` | Update an existing Craft and its associated information. |
 | GET | `/crafts/attributes` | Retrieve applicable Craft attributes. |
@@ -109,6 +110,13 @@ The endpoints are organized into five functional groups.
 | POST | `/crafts/{id}/parts/{partId}/images/{imageId}/delete` | Remove a Part image. |
 | POST | `/crafts/{id}/deactivate` | Deactivate a Craft. |
 | POST | `/crafts/{id}/reactivate` | Reactivate a Craft. |
+| POST | `/crafts/{id}/comments` | Add a comment as the signed-in member. |
+| POST | `/crafts/{id}/comments/{commentId}` | Edit the author's own visible comment. |
+| POST | `/crafts/{id}/backstories` | Add a Backstory. |
+| POST | `/crafts/{id}/backstories/{backstoryId}` | Edit an authored Backstory. |
+| POST | `/crafts/{id}/backstories/{backstoryId}/delete` | Remove an authored Backstory. |
+| POST | `/crafts/{id}/reports` | Report a public Craft. |
+| POST | `/crafts/{id}/comments/{commentId}/reports` | Report a visible comment. |
 
 Craft Parts are managed through the existing Craft creation and update endpoints rather than through separate Part creation and update endpoints.
 
@@ -117,6 +125,7 @@ Craft Parts are managed through the existing Craft creation and update endpoints
 | Method | Endpoint | Description |
 |---|---|---|
 | GET | `/users/{id}` | Display a public user profile. |
+| POST | `/users/{id}/reports` | Report a user with a public profile. |
 | GET | `/users/{id}/followers` | Display the user's followers. |
 | GET | `/users/{id}/following` | Display the accounts followed by the user. |
 | POST | `/users/{id}/follow` | Follow an active user. |
@@ -126,10 +135,32 @@ Craft Parts are managed through the existing Craft creation and update endpoints
 
 | Method | Endpoint | Description |
 |---|---|---|
+| GET | `/admin` | Display the server-rendered Admin Panel and module navigation. |
+| GET | `/admin/dashboard` | Display metrics for `period=day\|week\|month`, defaulting to `day`. |
+| GET | `/admin/reports` | Review reports with optional `targetType` and `status` filters. |
+| POST | `/admin/reports/{id}/accept` | Accept a pending report without moderating content. |
+| POST | `/admin/reports/{id}/reject` | Reject a pending report without moderating content. |
+| GET | `/admin/lookup` | Redirect to the administrative review page by `target=CRAFT\|USER` and `id`. |
+| GET | `/admin/crafts/{id}` | Review a Craft in any status. |
+| GET | `/admin/crafts/{id}/origin` | Resolve the origin label during Craft review. |
+| POST | `/admin/crafts/{id}/suspend` | Suspend an active or owner-deactivated Craft. |
+| POST | `/admin/crafts/{id}/reactivate` | Reactivate a suspended or owner-deactivated Craft. |
+| GET | `/admin/users/{id}` | Review a user account and its owned Crafts. |
+| POST | `/admin/crafts/{id}/comments/{commentId}/delete` | Remove a comment from public view while retaining it. |
+| GET | `/admin/metadata-requests` | Review submitted requests with optional `status`. |
+| POST | `/admin/metadata-requests/{id}/accept` | Accept a pending request without creating a property. |
+| POST | `/admin/metadata-requests/{id}/reject` | Reject a pending request without changing metadata. |
+| GET | `/admin/metadata` | List property definitions and display the creation form. |
+| GET | `/admin/metadata/properties/{id}` | Display permitted property management actions. |
+| POST | `/admin/metadata/properties` | Create a definition from type, scope, level, associations, options and applicable units. |
+| POST | `/admin/metadata/properties/{id}/name` | Update `name`. |
+| POST | `/admin/metadata/properties/{id}/categories` | Add an existing `categoryId`. |
+| POST | `/admin/metadata/properties/{id}/options` | Add `value`, optional `description` and applicable `colorHex`. |
+| POST | `/admin/metadata/properties/{id}/options/{optionId}/description` | Update `description`. |
 | POST | `/admin/users/{id}/deactivate` | Deactivate a user account. |
 | POST | `/admin/users/{id}/reactivate` | Reactivate a user account. |
 
-Administrative operations require the ADMIN role.
+All routes under `/admin/**` require an authenticated account with the ADMIN role. Existing administrative POST operations also require a valid CSRF token.
 
 ### 6. Representative Request and Response Examples
 
@@ -274,6 +305,21 @@ Location: /crafts/my
 ```
 
 #### 6.4 Retrieve Craft Details
+
+Craft Detail loads the optional origin from `GET /crafts/{id}/origin` after the page renders.
+The lookup follows Craft visibility rules, including the suspended-owner exception. Admin
+review uses `GET /admin/crafts/{id}/origin` with the administrator session. A resolved origin
+returns `200 OK` with `{"label":"Istanbul, Türkiye"}`. Missing or unresolved origins return
+`204 No Content`. Responses use `Cache-Control: no-store`. The server caches provider results
+for 24 hours and unavailable results for five minutes, using city-level rounded coordinates.
+
+The reverse endpoint defaults to the `reverse` path beside the configured forward geocoder.
+Set `CRAFT_ORIGIN_REVERSE_URL` to override it. Craft editor searches use
+`GET /discovery/map/geocode/options?q=...`, which returns up to five results in provider order
+using the same result shape as Discovery's single-result lookup. Forward and reverse requests
+share an in-process limit of one upstream request per second. Deployments using public
+Nominatim must configure an identifying User-Agent and enforce the limit across all instances.
+[Nominatim usage policy](https://operations.osmfoundation.org/policies/nominatim/)
 
 **Related Entity:** Craft
 
@@ -632,9 +678,74 @@ Content-Type: application/json
 
 The response provides the updated relationship state and follower count.
 
+#### 6.12 Open the Admin Panel
+
+**Endpoint:** `GET /admin`
+
+**Endpoint Type:** MVC Page Endpoint
+
+**Authentication:** An ADMIN session is required.
+
+```http
+GET /admin
+Cookie: JSESSIONID=<session-id>
+```
+
+Returns `200 OK` with HTML navigation to Dashboard, Reports, Metadata Requests, and Metadata Management. A guest receives a `302 Found` redirect to `/login`. An authenticated standard user receives `403 Forbidden`.
+
+#### 6.13 Submit a Shared Property Request
+
+`GET /metadata-requests/new` renders the form for signed-in members. Submit a CSRF-protected
+`POST /metadata-requests/new` with `proposedName` and `description`. For example,
+`proposedName=Fiber+origin&description=Describe+where+the+fiber+was+grown`.
+Successful submissions redirect to the form. Admin resolutions record the administrator
+and timestamp. A repeated resolution of an already resolved request returns `409 Conflict`.
+
+The Craft editor modal sends the same form POST with `X-Modal-Submission: true`. A
+successful submission returns `204 No Content` and creates a pending request.
+Validation failures return `400 Bad Request` with a JSON body of the form
+`{"message":"Enter a description."}`. The session and CSRF requirements also apply.
+
+#### 6.14 Comment on a Craft
+
+Submit `content=I+recognize+this+weave` to the comment endpoint with the session and CSRF token.
+The maximum content length is 1,024 characters. Successful writes redirect to the Craft's
+comments. The administrative delete endpoint retains the original content and author.
+
+#### 6.15 Craft and Account Moderation
+
+Submit a CSRF-protected `POST /admin/crafts/42/suspend` to suspend Craft 42. The response
+redirects to `/admin/crafts/42`. Owner edits, image writes and reactivation of a suspended
+Craft return `403`. The owner can see the suspended record at its detail URL. Other
+non-admin viewers receive `404`. Administrative account POSTs retain their `204` response
+and redirect to account review when the form submits `returnToProfile=true`.
+
+#### 6.16 Submit a Report
+
+Signed-in members can send CSRF-protected form POSTs to `/crafts/{id}/reports`,
+`/users/{id}/reports`, and `/crafts/{id}/comments/{commentId}/reports`. For example,
+`reason=OTHER&description=The+listed+origin+is+incorrect`. A reason is mandatory and
+OTHER requires a description. The form returns to the target with feedback, including
+for self-reports and duplicate pending reports. A missing or unavailable target returns
+`404`. Admin resolutions are final and a repeated decision returns `409`.
+
+The Craft Detail modal sends the same Craft report POST with `X-Modal-Submission: true`.
+Success returns `204 No Content` and creates a pending report. Invalid submissions
+return `400 Bad Request`, unavailable targets return `404 Not Found`, and duplicate
+pending reports return `409 Conflict`. These modal errors carry a JSON `message` field.
+The session and CSRF requirements also apply.
+
+#### 6.17 Administrative Dashboard
+
+`GET /admin/dashboard?period=week` returns HTML for an authenticated administrator.
+Time-based metrics use inclusive start and exclusive end boundaries, with Monday as
+the first day of the week. Set `ADMIN_REPORTING_TIMEZONE` to a Java timezone identifier
+to override the default `Europe/Istanbul`. Activity counts distinct successful login
+users and cover events recorded from deployment onward. Report counts are current totals.
+
 ### 7. OpenAPI Specification
 
-The OpenAPI specification provides the detailed machine-readable API contract for the release, including:
+The [consolidated OpenAPI 3.0.3 document](openapi.json) covers the application controllers and the login and logout form endpoints. It includes:
 
 - Endpoint paths and HTTP methods.
 - Functional endpoint groups.

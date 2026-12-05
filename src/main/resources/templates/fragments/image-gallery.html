@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+<div th:fragment="gallery(images, title)" class="image-gallery" data-image-gallery>
+    <div th:if="${#lists.isEmpty(images)}" class="photo-placeholder">No images available</div>
+    <th:block th:unless="${#lists.isEmpty(images)}">
+        <button type="button" class="image-gallery-main" data-gallery-open aria-label="Enlarge image">
+            <img th:src="${images[0].imageUrl}" th:alt="|${title}, image 1|" data-gallery-main>
+            <span class="badge text-bg-dark">Enlarge Image</span>
+        </button>
+        <div th:if="${#lists.size(images) > 1}" class="image-gallery-nav">
+            <button type="button" class="btn btn-outline-secondary" data-gallery-step="-1" aria-label="Previous image">‹</button>
+            <span data-gallery-count aria-live="polite" th:text="|1 / ${#lists.size(images)}|"></span>
+            <button type="button" class="btn btn-outline-secondary" data-gallery-step="1" aria-label="Next image">›</button>
+        </div>
+        <div class="image-gallery-thumbnails" th:hidden="${#lists.size(images) == 1}">
+            <button th:each="image, row : ${images}" type="button" class="image-gallery-thumbnail"
+                    th:attr="aria-pressed=${row.first ? 'true' : 'false'},aria-label=|View image ${row.count}|">
+                <img th:src="${image.imageUrl}" th:alt="|${title}, image ${row.count}|" loading="lazy">
+            </button>
+        </div>
+        <dialog class="image-lightbox" aria-label="Enlarged image">
+            <form method="dialog" class="text-end">
+                <button class="btn btn-light" aria-label="Close enlarged image">Close</button>
+            </form>
+            <img data-gallery-enlarged alt="">
+            <div th:if="${#lists.size(images) > 1}" class="image-gallery-nav">
+                <button type="button" class="btn btn-outline-light" data-gallery-step="-1" aria-label="Previous image">‹</button>
+                <span data-gallery-count aria-live="polite"></span>
+                <button type="button" class="btn btn-outline-light" data-gallery-step="1" aria-label="Next image">›</button>
+            </div>
+        </dialog>
+    </th:block>
+</div>
+</body>
+</html>

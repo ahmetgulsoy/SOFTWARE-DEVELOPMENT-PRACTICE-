@@ -29,40 +29,7 @@
     <p>Update your craft details, images and properties.</p>
 </header>
 
-<section class="section-card">
-<h2 class="section-heading">Craft Photos</h2>
-<div th:if="${#lists.isEmpty(craftImages)}">
-    <p class="text-muted">No photos uploaded yet.</p>
-</div>
-<div th:unless="${#lists.isEmpty(craftImages)}">
-    <div class="craft-photo-grid mb-3">
-        <div class="craft-photo-frame" th:each="craftImage : ${craftImages}">
-            <img th:src="${craftImage.imageUrl}"
-                 th:alt="|${craftRequest.title} photo ${craftImage.position}|" loading="lazy">
-            <form th:action="@{/crafts/{id}/images/{imageId}/delete(id=${craftId}, imageId=${craftImage.id})}"
-                  method="post" class="p-2 text-center">
-                <button class="btn btn-outline-danger btn-sm" type="submit">Remove photo</button>
-            </form>
-        </div>
-    </div>
-</div>
-<div th:if="${successMessage}" class="alert alert-success rounded-4" role="status"
-     th:text="${successMessage}"></div>
-<form th:action="@{/crafts/{id}/images(id=${craftId})}" method="post"
-      enctype="multipart/form-data" class="row g-2 align-items-end">
-    <div class="col-md-8">
-    <label class="form-label" for="craft-photo-files">Add photos</label>
-    <input id="craft-photo-files"
-           class="form-control"
-           type="file"
-           name="files"
-           accept="image/jpeg,image/png"
-           multiple
-           required>
-    </div>
-    <div class="col-md-auto"><button class="btn btn-primary" type="submit">Upload photos</button></div>
-</form>
-</section>
+<section th:replace="~{fragments/backstories :: section(${craftId}, ${craftOwnerId}, true)}"></section>
 
 <form id="craft-edit-form"
       th:action="@{/crafts/{id}(id=${craftId})}"
@@ -71,6 +38,7 @@
       class="craft-form"
       method="post"
       enctype="multipart/form-data">
+    <section th:replace="~{fragments/image-upload :: picker('Craft Images', 10, 'files', ${craftImages}, ${craftId}, null)}"></section>
 
     <section>
     <h2>Craft Details</h2>
@@ -84,10 +52,6 @@
         <textarea th:field="*{description}" required></textarea>
     </div>
 
-    <div>
-        <label>Backstory</label>
-        <textarea th:field="*{backstory}"></textarea>
-    </div>
 
     </section>
 
@@ -103,6 +67,8 @@
                id="location-search"
                placeholder="e.g. Perugia, Italy"
                autocomplete="off">
+        <button type="button" id="location-search-button"
+                th:attr="data-geocode-url=@{/discovery/map/geocode/options}">Search</button>
 
         <div id="location-search-results"></div>
 
@@ -189,6 +155,7 @@
     <div id="dynamic-attributes">
         <p>Select a category to see its attributes.</p>
     </div>
+    <p th:replace="~{fragments/property-request :: trigger}"></p>
     </section>
 
     <section>
@@ -235,31 +202,7 @@
 
                 <br>
 
-                <h4>Part photos</h4>
-                <div th:each="partImage : ${partImagesById[part.id]}"
-                     style="display: inline-block; margin: 0.5rem;">
-                    <img th:src="${partImage.imageUrl}"
-                         th:alt="|${part.name} photo ${partImage.position}|"
-                         style="width: 120px; height: 120px; object-fit: cover;">
-                    <button type="submit"
-                            formmethod="post"
-                            formnovalidate
-                            th:attr="formaction=@{/crafts/{id}/parts/{partId}/images/{imageId}/delete(id=${craftId}, partId=${part.id}, imageId=${partImage.id})}">
-                        Remove photo
-                    </button>
-                </div>
-
-                <label th:for="'part-images-' + ${stat.index}">
-                    Add photos (maximum 5 per Part)
-                </label>
-                <input type="file"
-                       th:id="'part-images-' + ${stat.index}"
-                       th:name="'parts[' + ${stat.index} + '].imageFiles'"
-                       data-field="imageFiles"
-                       th:attr="data-existing-count=${#lists.size(partImagesById[part.id])}"
-                       accept="image/jpeg,image/png"
-                       multiple>
-                <div class="part-image-preview"></div>
+                <section th:replace="~{fragments/image-upload :: picker('Part Images', 5, |parts[${stat.index}].imageFiles|, ${partImagesById[part.id]}, ${craftId}, ${part.id})}"></section>
 
                 <button type="button" class="remove-part-button">
                     Remove Part
@@ -281,9 +224,14 @@
     </div>
 
 </form>
+<th:block th:replace="~{fragments/property-request :: component}"></th:block>
 
+    <template id="part-image-picker-template">
+        <section th:replace="~{fragments/image-upload :: picker('Part Images', 5, null, null, null, null)}"></section>
+    </template>
 </main>
 
+<script th:src="@{/js/property-options.js}"></script>
 <script th:inline="javascript">
 
     const attributesUrl = /*[[@{/crafts/attributes}]]*/ "/crafts/attributes";
@@ -570,7 +518,7 @@
         renderOptions(card, attribute, state);
 
         if (attribute.allowOther) {
-            renderOtherInputs(card, state.otherValues || []);
+            renderOtherInputs(card, state.otherValues || [], attribute.multiSelect);
         }
     }
 
@@ -639,9 +587,7 @@
             if (!multiSelect && input.value.trim() !== "") {
                 const card = container.closest(".attribute-card");
 
-                card.querySelectorAll('[data-role="option"]').forEach(option => {
-                    option.checked = false;
-                });
+                PropertyOptions.clear(card);
             }
         });
 
@@ -652,65 +598,17 @@
     }
 
     function renderOptions(card, attribute, state) {
-        attribute.options.forEach(option => {
-            const label = document.createElement("label");
-
-            const input = document.createElement("input");
-            input.type = attribute.multiSelect ? "checkbox" : "radio";
-            input.name = `attribute-option-${attribute.id}`;
-            input.value = option.id;
-            input.dataset.role = "option";
-
-            if ((state.optionIds || []).map(String).includes(String(option.id))) {
-                input.checked = true;
-            }
-
-            input.addEventListener("change", () => {
-                if (attribute.type === "COLOR"
-                        && !attribute.multiSelect
-                        && input.checked) {
-
-                    const card = input.closest(".attribute-card");
-
-                    card.querySelectorAll('[data-role="hex"]').forEach(hexInput => {
-                        hexInput.value = "";
-                    });
-
-                    const addButton = card.querySelector(
-                        '[data-role="add-hex-button"]'
-                    );
-
-                    if (addButton) {
-                        addButton.disabled = false;
-                    }
-                }
-            });
-
-            label.appendChild(input);
-
-            if (attribute.type === "COLOR" && option.colorHex) {
-                const swatch = document.createElement("span");
-                swatch.style.display = "inline-block";
-                swatch.style.width = "18px";
-                swatch.style.height = "18px";
-                swatch.style.backgroundColor = option.colorHex;
-                swatch.style.border = "1px solid #777";
-                swatch.style.margin = "0 5px";
-                label.appendChild(swatch);
-            }
-
-            label.appendChild(
-                document.createTextNode(option.value)
-            );
-
-            card.appendChild(label);
-            card.appendChild(document.createElement("br"));
-        });
+        PropertyOptions.render(card, attribute, state, `attribute-option-${attribute.id}`);
     }
 
-    function renderOtherInputs(card, values) {
+    function renderOtherInputs(card, values, multiSelect) {
         const container = document.createElement("div");
         container.dataset.role = "other-container";
+        container.addEventListener("input", event => {
+            if (!multiSelect && event.target.matches('[data-role="other"]') && event.target.value.trim()) {
+                PropertyOptions.clear(card);
+            }
+        });
 
         const label = document.createElement("label");
         label.textContent = "Other values";
@@ -871,17 +769,6 @@
         const propertyContainer = document.createElement("div");
         propertyContainer.className = "part-attributes";
 
-        const imageLabel = document.createElement("label");
-        imageLabel.textContent = "Add photos (maximum 5 per Part)";
-
-        const imageInput = document.createElement("input");
-        imageInput.type = "file";
-        imageInput.dataset.field = "imageFiles";
-        imageInput.accept = "image/jpeg,image/png";
-        imageInput.multiple = true;
-
-        const imagePreview = document.createElement("div");
-        imagePreview.className = "part-image-preview";
 
         const removeButton = document.createElement("button");
         removeButton.type = "button";
@@ -897,9 +784,7 @@
         fieldset.appendChild(document.createElement("br"));
         fieldset.appendChild(propertiesSubmitted);
         fieldset.appendChild(propertyContainer);
-        fieldset.appendChild(imageLabel);
-        fieldset.appendChild(imageInput);
-        fieldset.appendChild(imagePreview);
+        fieldset.appendChild(document.getElementById("part-image-picker-template").content.cloneNode(true));
         fieldset.appendChild(removeButton);
 
         wrapper.appendChild(fieldset);
@@ -935,75 +820,16 @@
         });
     }
 
-    const selectedPartImages = new WeakMap();
-
-    function renderPartImagePreview(input, files) {
-        const preview = input.closest(".part-card").querySelector(".part-image-preview");
-        preview.innerHTML = "";
-        files.forEach((file, fileIndex) => {
-            const item = document.createElement("div");
-            item.style.display = "inline-block";
-            item.style.margin = "0.5rem";
-            const image = document.createElement("img");
-            image.src = URL.createObjectURL(file);
-            image.alt = file.name;
-            image.style.width = "120px";
-            image.style.height = "120px";
-            image.style.objectFit = "cover";
-            const removeButton = document.createElement("button");
-            removeButton.type = "button";
-            removeButton.textContent = "Remove photo";
-            removeButton.addEventListener("click", function () {
-                const remaining = files.filter((_, index) => index !== fileIndex);
-                selectedPartImages.set(input, remaining);
-                const transfer = new DataTransfer();
-                remaining.forEach(selectedFile => transfer.items.add(selectedFile));
-                input.files = transfer.files;
-                renderPartImagePreview(input, remaining);
-            });
-            item.appendChild(image);
-            item.appendChild(removeButton);
-            preview.appendChild(item);
-        });
-    }
-
-    partsContainer.addEventListener("change", function (event) {
-        const input = event.target;
-        if (!input.matches('[data-field="imageFiles"]')) return;
-
-        const previous = selectedPartImages.get(input) || [];
-        const combined = [...previous];
-        Array.from(input.files).forEach(file => {
-            const alreadySelected = combined.some(existing =>
-                existing.name === file.name && existing.size === file.size &&
-                existing.lastModified === file.lastModified);
-            if (!alreadySelected) combined.push(file);
-        });
-
-        const availableSlots = 5 - Number(input.dataset.existingCount || 0);
-        if (combined.length > availableSlots) {
-            alert(`This Part can have at most 5 photos. ${availableSlots} slot(s) remain.`);
-            const restore = new DataTransfer();
-            previous.forEach(file => restore.items.add(file));
-            input.files = restore.files;
-            return;
-        }
-
-        selectedPartImages.set(input, combined);
-        const transfer = new DataTransfer();
-        combined.forEach(file => transfer.items.add(file));
-        input.files = transfer.files;
-        renderPartImagePreview(input, combined);
-    });
-
-    // Add a new Part
     addPartButton.addEventListener("click", addPartRow);
 
     // Remove an existing or newly added Part
     partsContainer.addEventListener("click", function (event) {
 
         if (event.target.classList.contains("remove-part-button")) {
-            event.target.closest(".part-card").remove();
+            const card = event.target.closest(".part-card");
+            if (card.querySelector("[data-delete-url]:disabled")) return;
+            card.querySelector("[data-image-picker]").dispatchEvent(new Event("image-picker-dispose"));
+            card.remove();
             reindexPartRows();
         }
     });
@@ -1021,5 +847,7 @@
 <script th:src="@{/js/craft-part-properties.js}"></script>
 <script th:src="@{/js/craft-location.js}"></script>
 <th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+<script th:src="@{/js/image-upload.js}" defer></script>
+<script th:src="@{/js/backstories.js}" defer></script>
 </body>
 </html>

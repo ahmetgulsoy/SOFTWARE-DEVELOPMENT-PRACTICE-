@@ -20,6 +20,13 @@ body.app-body {
 .page-heading { margin-bottom: 1.5rem; }
 .page-heading h1 { margin: 0; font-size: clamp(1.7rem, 3vw, 2.25rem); font-weight: 700; letter-spacing: -.035em; }
 .page-heading p { margin: .45rem 0 0; color: var(--app-muted); }
+.craft-report-tooltip { visibility: hidden; }
+.craft-report-trigger:hover + .craft-report-tooltip,
+.craft-report-trigger:focus + .craft-report-tooltip { visibility: visible; }
+.craft-origin-pin {
+    display: inline-block; width: .7rem; height: .7rem; margin: 0 .25rem .08rem .12rem;
+    border: 2px solid currentColor; border-radius: 50% 50% 50% 0; transform: rotate(-45deg);
+}
 .section-card, .craft-card {
     border: 1px solid var(--app-border);
     border-radius: 1rem;
@@ -42,10 +49,6 @@ body.app-body {
 }
 .form-label { margin-bottom: .4rem; font-weight: 600; color: #3c4b51; }
 .form-text, .text-muted { color: var(--app-muted) !important; }
-.craft-photo-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(145px, 1fr)); gap: .75rem; }
-.craft-photo-frame { overflow: hidden; border-radius: .85rem; background: #edf1f2; }
-.craft-photo-frame img { display: block; width: 100%; height: 190px; object-fit: cover; }
-.part-photo-grid .craft-photo-frame img { height: 145px; }
 .photo-placeholder { display: grid; min-height: 180px; place-items: center; color: var(--app-muted); background: #edf1f2; border-radius: .85rem; }
 .category-pill { display: inline-flex; margin: .15rem .3rem .15rem 0; padding: .35rem .7rem; border-radius: 999px; color: #36594f; background: #e7f0ed; font-size: .875rem; }
 .property-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: .75rem; margin: 0; }
@@ -54,6 +57,27 @@ body.app-body {
 .property-item dd { margin: 0; font-weight: 550; }
 .property-value { display: inline-flex; align-items: center; gap: .35rem; margin: .1rem .45rem .1rem 0; }
 .property-color-swatch { display: inline-block; width: 1rem; height: 1rem; border: 1px solid #849097; border-radius: 50%; }
+.property-options { margin-bottom: .5rem; }
+.craft-form .property-options-trigger { justify-content: space-between; width: min(100%, 24rem); gap: .5rem; }
+.property-options-menu { width: min(24rem, 100%); max-width: 100%; min-width: 0; }
+.property-options-list { max-height: min(45vh, 18rem); overflow-y: auto; }
+.property-options-row:not([hidden]) { display: flex; align-items: center; gap: .25rem; }
+.craft-form .property-option-select {
+    justify-content: flex-start; flex: 1; gap: .4rem; min-width: 0;
+    border-color: transparent; white-space: normal; overflow-wrap: anywhere; text-align: left;
+}
+.craft-form .property-option-select.active { color: #254a41; background: #e1efe9; font-weight: 700; }
+.property-options-chips:not(:empty) { margin-top: .5rem; }
+.craft-form .property-option-chip {
+    min-height: 2rem; padding: .25rem .65rem; border-radius: 999px;
+    background: #e7f0ed; color: #36594f; overflow-wrap: anywhere;
+}
+.property-option-help, .craft-form .property-option-help {
+    display: inline-grid; place-items: center; flex: 0 0 auto; width: 1.75rem; height: 1.75rem;
+    min-height: 0; padding: 0; border: 1px solid #cfd8dc; border-radius: 50%;
+    background: white; color: #36594f; font-size: .8rem; font-weight: 700;
+}
+.property-help-tooltip { --bs-tooltip-max-width: min(20rem, calc(100vw - 2rem)); }
 .craft-management-card { height: 100%; overflow: hidden; }
 .craft-card-image { width: 100%; height: 210px; object-fit: cover; background: #edf1f2; }
 .craft-card-body { display: flex; flex: 1; flex-direction: column; }
@@ -91,7 +115,72 @@ body.app-body {
 .craft-form #category-results button { margin: .25rem; }
 .craft-form #selected-categories > span { display: inline-flex; gap: .4rem; align-items: center; margin: .2rem; padding: .35rem .7rem; border-radius: 999px; color: #36594f; background: #e7f0ed; }
 .craft-form #craft-map { overflow: hidden; min-height: 300px; border: 1px solid var(--app-border); border-radius: .85rem; }
-.craft-form #image-preview img, .craft-form .part-image-preview img { object-fit: cover; border-radius: .65rem; }
+.image-picker-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 8rem), 1fr));
+    gap: .75rem;
+}
+.image-picker-thumbnail, .craft-form .image-add-tile {
+    min-width: 0;
+    aspect-ratio: 4 / 3;
+    border-radius: .75rem;
+}
+.image-picker-thumbnail { position: relative; overflow: hidden; background: #edf1f2; }
+.image-picker-thumbnail img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.image-picker-thumbnail .badge { position: absolute; bottom: .4rem; left: .4rem; }
+.craft-form .image-remove {
+    position: absolute;
+    top: .35rem;
+    right: .35rem;
+    padding: 0;
+    width: 1.9rem;
+    height: 1.9rem;
+    font-size: 1.25rem;
+    line-height: 1;
+    background: white;
+}
+.craft-form .image-add-tile { border: 2px dashed #a6b4b9; background: #f5f8f7; }
+.image-gallery-main {
+    display: block;
+    position: relative;
+    width: 100%;
+    border: 0;
+    padding: 0;
+    border-radius: .8rem;
+    background: #edf1f2;
+    overflow: hidden;
+    cursor: zoom-in;
+}
+.image-gallery-main img { display: block; width: 100%; height: clamp(15rem, 55vw, 34rem); object-fit: contain; }
+.image-gallery-main .badge { position: absolute; bottom: .75rem; right: .75rem; }
+.image-gallery-nav { display: flex; align-items: center; justify-content: center; gap: 1rem; margin: .65rem 0; }
+.image-gallery-thumbnails { display: flex; flex-wrap: wrap; justify-content: center; gap: .5rem; }
+.image-gallery-thumbnails[hidden] { display: none; }
+.image-gallery-thumbnail {
+    width: clamp(3.2rem, 11vw, 5.5rem);
+    aspect-ratio: 4 / 3;
+    border: 2px solid transparent;
+    padding: 2px;
+    border-radius: .5rem;
+    background: #edf1f2;
+}
+.image-gallery-thumbnail[aria-pressed="true"] { border-color: #0d6efd; }
+.image-gallery-thumbnail img { display: block; width: 100%; height: 100%; object-fit: cover; border-radius: .25rem; }
+.image-lightbox {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    max-height: none;
+    padding: clamp(.5rem, 2vw, 1.5rem);
+    border: 0;
+    background: #131719;
+    color: white;
+}
+.image-lightbox[open] { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: .5rem; }
+.image-lightbox::backdrop { background: #131719; }
+.image-lightbox img { width: 100%; height: 100%; min-height: 0; object-fit: contain; }
 .craft-actions { display: flex; flex-wrap: wrap; gap: .6rem; }
 
 @media (max-width: 575.98px) {

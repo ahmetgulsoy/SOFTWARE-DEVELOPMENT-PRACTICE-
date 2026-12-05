@@ -20,13 +20,15 @@ public class PartImageService {
     private static final long MAX_FILE_SIZE = 5 * 1024 * 1024;
 
     private final CraftPartRepository craftPartRepository;
+    private final CraftService crafts;
     private final PartImageRepository partImageRepository;
     private final ImageStorageService imageStorageService;
 
-    public PartImageService(CraftPartRepository craftPartRepository,
+    public PartImageService(CraftPartRepository craftPartRepository, CraftService crafts,
                             PartImageRepository partImageRepository,
                             ImageStorageService imageStorageService) {
         this.craftPartRepository = craftPartRepository;
+        this.crafts = crafts;
         this.partImageRepository = partImageRepository;
         this.imageStorageService = imageStorageService;
     }
@@ -100,6 +102,7 @@ public class PartImageService {
     }
 
     private CraftPart getOwnedPart(Long craftId, Long partId, Long userId) {
+        crafts.lockOwnedEditableCraft(craftId, userId);
         CraftPart part = craftPartRepository.findByIdAndCraft_User_Id(partId, userId)
                 .orElseThrow(() -> new EntityNotFoundException("Part not found or access denied."));
         if (!part.getCraft().getId().equals(craftId)) {

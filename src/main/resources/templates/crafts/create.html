@@ -48,10 +48,6 @@
         <textarea th:field="*{description}" required></textarea>
     </div>
 
-    <div>
-        <label>Backstory</label>
-        <textarea th:field="*{backstory}"></textarea>
-    </div>
     </section>
 
     <section>
@@ -66,6 +62,8 @@
                id="location-search"
                placeholder="e.g. Perugia, Italy"
                autocomplete="off">
+        <button type="button" id="location-search-button"
+                th:attr="data-geocode-url=@{/discovery/map/geocode/options}">Search</button>
 
         <div id="location-search-results"></div>
 
@@ -95,21 +93,7 @@
 
     </section>
 
-    <section>
-    <h2>Craft Images</h2>
-
-    <label for="images">Select Images</label>
-
-    <input type="file"
-           id="images"
-           name="files"
-           accept="image/jpeg,image/png"
-           multiple>
-
-    <p>Maximum 10 images. JPEG and PNG only. Maximum 5 MB per image.</p>
-
-    <div id="image-preview"></div>
-    </section>
+    <section th:replace="~{fragments/image-upload :: picker('Craft Images', 10, 'files', null, null, null)}"></section>
 
     <!-- Category Selection -->
     <section>
@@ -167,6 +151,7 @@
     <div id="dynamic-attributes">
         <p>Select a category to see its attributes.</p>
     </div>
+    <p th:replace="~{fragments/property-request :: trigger}"></p>
     </section>
 
     <section>
@@ -189,8 +174,13 @@
     </div>
 
 </form>
+<th:block th:replace="~{fragments/property-request :: component}"></th:block>
+    <template id="part-image-picker-template">
+        <section th:replace="~{fragments/image-upload :: picker('Part Images', 5, null, null, null, null)}"></section>
+    </template>
 </main>
 
+<script th:src="@{/js/property-options.js}"></script>
 <script th:inline="javascript">
 
     const attributesUrl = /*[[@{/crafts/attributes}]]*/ "/crafts/attributes";
@@ -462,7 +452,7 @@
         renderOptions(card, attribute, state);
 
         if (attribute.allowOther) {
-            renderOtherInputs(card, state.otherValues || []);
+            renderOtherInputs(card, state.otherValues || [], attribute.multiSelect);
         }
     }
 
@@ -530,9 +520,7 @@
             if (!multiSelect && input.value.trim() !== "") {
                 const card = container.closest(".attribute-card");
 
-                card.querySelectorAll('[data-role="option"]').forEach(option => {
-                    option.checked = false;
-                });
+                PropertyOptions.clear(card);
             }
         });
 
@@ -543,65 +531,17 @@
     }
 
     function renderOptions(card, attribute, state) {
-        attribute.options.forEach(option => {
-            const label = document.createElement("label");
-
-            const input = document.createElement("input");
-            input.type = attribute.multiSelect ? "checkbox" : "radio";
-            input.name = `attribute-option-${attribute.id}`;
-            input.value = option.id;
-            input.dataset.role = "option";
-
-            if ((state.optionIds || []).map(String).includes(String(option.id))) {
-                input.checked = true;
-            }
-
-            input.addEventListener("change", () => {
-                if (attribute.type === "COLOR"
-                        && !attribute.multiSelect
-                        && input.checked) {
-
-                    const card = input.closest(".attribute-card");
-
-                    card.querySelectorAll('[data-role="hex"]').forEach(hexInput => {
-                        hexInput.value = "";
-                    });
-
-                    const addButton = card.querySelector(
-                        '[data-role="hex-container"] button'
-                    );
-
-                    if (addButton) {
-                        addButton.disabled = false;
-                    }
-                }
-            });
-
-            label.appendChild(input);
-
-            if (attribute.type === "COLOR" && option.colorHex) {
-                const swatch = document.createElement("span");
-                swatch.style.display = "inline-block";
-                swatch.style.width = "18px";
-                swatch.style.height = "18px";
-                swatch.style.backgroundColor = option.colorHex;
-                swatch.style.border = "1px solid #777";
-                swatch.style.margin = "0 5px";
-                label.appendChild(swatch);
-            }
-
-            label.appendChild(
-                document.createTextNode(option.value)
-            );
-
-            card.appendChild(label);
-            card.appendChild(document.createElement("br"));
-        });
+        PropertyOptions.render(card, attribute, state, `attribute-option-${attribute.id}`);
     }
 
-    function renderOtherInputs(card, values) {
+    function renderOtherInputs(card, values, multiSelect) {
         const container = document.createElement("div");
         container.dataset.role = "other-container";
+        container.addEventListener("input", event => {
+            if (!multiSelect && event.target.matches('[data-role="other"]') && event.target.value.trim()) {
+                PropertyOptions.clear(card);
+            }
+        });
 
         const label = document.createElement("label");
         label.textContent = "Other values";
@@ -724,67 +664,6 @@
     renderSelectedCategories();
 
     // Craft Images management
-    const imageInput = document.getElementById("images");
-    const imagePreview = document.getElementById("image-preview");
-    const selectedCraftImages = [];
-
-    imageInput.addEventListener("change", function () {
-        const selectedFiles = Array.from(this.files);
-        const transfer = new DataTransfer();
-        selectedCraftImages.forEach(file => transfer.items.add(file));
-        selectedFiles.forEach(file => {
-            if (!selectedCraftImages.some(existing =>
-                existing.name === file.name && existing.size === file.size &&
-                existing.lastModified === file.lastModified)) {
-                transfer.items.add(file);
-            }
-        });
-
-        if (transfer.files.length > 10) {
-            alert("You can upload a maximum of 10 images.");
-            const previousSelection = new DataTransfer();
-            selectedCraftImages.forEach(file => previousSelection.items.add(file));
-            this.files = previousSelection.files;
-            return;
-        }
-
-        selectedCraftImages.splice(0, selectedCraftImages.length,
-            ...Array.from(transfer.files));
-        this.files = transfer.files;
-        imagePreview.innerHTML = "";
-
-        Array.from(this.files).forEach((file, index) => {
-
-            const container = document.createElement("div");
-
-            const image = document.createElement("img");
-            image.src = URL.createObjectURL(file);
-            image.style.width = "120px";
-            image.style.margin = "5px";
-
-            const name = document.createElement("p");
-            name.textContent = file.name;
-
-            const removeButton = document.createElement("button");
-            removeButton.type = "button";
-            removeButton.textContent = "Remove photo";
-            removeButton.addEventListener("click", function () {
-                selectedCraftImages.splice(index, 1);
-                const updatedFiles = new DataTransfer();
-                selectedCraftImages.forEach(selectedFile =>
-                    updatedFiles.items.add(selectedFile));
-                imageInput.files = updatedFiles.files;
-                imageInput.dispatchEvent(new Event("change"));
-            });
-
-            container.appendChild(image);
-            container.appendChild(name);
-            container.appendChild(removeButton);
-
-            imagePreview.appendChild(container);
-        });
-    });
-
     // Craft Parts management
     const partsContainer = document.getElementById("parts-container");
     const addPartButton = document.getElementById("add-part-button");
@@ -824,17 +703,6 @@
         const propertyContainer = document.createElement("div");
         propertyContainer.className = "part-attributes";
 
-        const imageLabel = document.createElement("label");
-        imageLabel.textContent = "Part photos (maximum 5)";
-
-        const imageInput = document.createElement("input");
-        imageInput.type = "file";
-        imageInput.dataset.field = "imageFiles";
-        imageInput.accept = "image/jpeg,image/png";
-        imageInput.multiple = true;
-
-        const imagePreview = document.createElement("div");
-        imagePreview.className = "part-image-preview";
 
         // Remove button
         const removeButton = document.createElement("button");
@@ -842,6 +710,7 @@
         removeButton.textContent = "Remove Part";
 
         removeButton.addEventListener("click", function () {
+            wrapper.querySelector("[data-image-picker]").dispatchEvent(new Event("image-picker-dispose"));
             wrapper.remove();
             reindexPartRows();
         });
@@ -856,9 +725,7 @@
         wrapper.appendChild(document.createElement("br"));
         wrapper.appendChild(propertiesSubmitted);
         wrapper.appendChild(propertyContainer);
-        wrapper.appendChild(imageLabel);
-        wrapper.appendChild(imageInput);
-        wrapper.appendChild(imagePreview);
+        wrapper.appendChild(document.getElementById("part-image-picker-template").content.cloneNode(true));
 
         wrapper.appendChild(removeButton);
 
@@ -888,66 +755,6 @@
         });
     }
 
-    const selectedPartImages = new WeakMap();
-
-    function renderPartImagePreview(input, files) {
-        const preview = input.closest(".part-card").querySelector(".part-image-preview");
-        preview.innerHTML = "";
-        files.forEach((file, fileIndex) => {
-            const item = document.createElement("div");
-            item.style.display = "inline-block";
-            item.style.margin = "0.5rem";
-            const image = document.createElement("img");
-            image.src = URL.createObjectURL(file);
-            image.alt = file.name;
-            image.style.width = "120px";
-            image.style.height = "120px";
-            image.style.objectFit = "cover";
-            const removeButton = document.createElement("button");
-            removeButton.type = "button";
-            removeButton.textContent = "Remove photo";
-            removeButton.addEventListener("click", function () {
-                const remaining = files.filter((_, index) => index !== fileIndex);
-                selectedPartImages.set(input, remaining);
-                const transfer = new DataTransfer();
-                remaining.forEach(selectedFile => transfer.items.add(selectedFile));
-                input.files = transfer.files;
-                renderPartImagePreview(input, remaining);
-            });
-            item.appendChild(image);
-            item.appendChild(removeButton);
-            preview.appendChild(item);
-        });
-    }
-
-    partsContainer.addEventListener("change", function (event) {
-        const input = event.target;
-        if (!input.matches('[data-field="imageFiles"]')) return;
-
-        const previous = selectedPartImages.get(input) || [];
-        const combined = [...previous];
-        Array.from(input.files).forEach(file => {
-            const alreadySelected = combined.some(existing =>
-                existing.name === file.name && existing.size === file.size &&
-                existing.lastModified === file.lastModified);
-            if (!alreadySelected) combined.push(file);
-        });
-
-        if (combined.length > 5) {
-            alert("You can upload a maximum of 5 photos per Part.");
-            const restore = new DataTransfer();
-            previous.forEach(file => restore.items.add(file));
-            input.files = restore.files;
-            return;
-        }
-
-        selectedPartImages.set(input, combined);
-        const transfer = new DataTransfer();
-        combined.forEach(file => transfer.items.add(file));
-        input.files = transfer.files;
-        renderPartImagePreview(input, combined);
-    });
-
     addPartButton.addEventListener("click", addPartRow);
 
     // Ensure correct indexes before form submission.
@@ -957,5 +764,6 @@
 <script th:src="@{/js/craft-part-properties.js}"></script>
 <script th:src="@{/js/craft-location.js}"></script>
 <th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+<script th:src="@{/js/image-upload.js}" defer></script>
 </body>
 </html>

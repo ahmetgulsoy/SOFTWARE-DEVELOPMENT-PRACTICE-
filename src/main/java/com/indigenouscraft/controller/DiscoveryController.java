@@ -152,6 +152,12 @@ public class DiscoveryController {
                         org.springframework.http.HttpStatus.NOT_FOUND, "Location not found."));
     }
 
+    @GetMapping("/discovery/map/geocode/options")
+    @ResponseBody
+    public List<GeocodingResult> geocodeOptions(@RequestParam String q) {
+        return geocodingService.geocodeOptions(q);
+    }
+
     @GetMapping("/discovery/filters")
     @ResponseBody
     public List<PropertyFilterResponse> filters(

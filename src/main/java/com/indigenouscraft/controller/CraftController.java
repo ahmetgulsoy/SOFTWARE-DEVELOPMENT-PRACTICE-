@@ -2,7 +2,6 @@
 package com.indigenouscraft.controller;
 
 import com.indigenouscraft.dto.CraftRequest;
-import com.indigenouscraft.dto.PublicUserReference;
 import com.indigenouscraft.entity.Craft;
 import com.indigenouscraft.entity.User;
 import com.indigenouscraft.repository.UserRepository;
@@ -46,8 +45,8 @@ public class CraftController {
     private final CraftImageService craftImageService;
     private final CraftPartService craftPartService;
     private final PartImageService partImageService;
-    private final CraftPropertyDisplayService craftPropertyDisplayService;
     private final PartPropertyService partPropertyService;
+    private final BackstoryService backstoryService;
 
     public CraftController(
             CraftService craftService,
@@ -60,8 +59,8 @@ public class CraftController {
             CraftImageService craftImageService,
             CraftPartService craftPartService,
             PartImageService partImageService,
-            CraftPropertyDisplayService craftPropertyDisplayService,
-            PartPropertyService partPropertyService) {
+            PartPropertyService partPropertyService,
+            BackstoryService backstoryService) {
 
         this.craftService = craftService;
         this.userRepository = userRepository;
@@ -73,8 +72,8 @@ public class CraftController {
         this.craftImageService = craftImageService;
         this.craftPartService = craftPartService;
         this.partImageService = partImageService;
-        this.craftPropertyDisplayService = craftPropertyDisplayService;
         this.partPropertyService = partPropertyService;
+        this.backstoryService = backstoryService;
     }
 
     @GetMapping("/my")
@@ -92,30 +91,6 @@ public class CraftController {
         return "crafts/my-crafts";
     }
 
-    @GetMapping("/{id}")
-    public String showCraftDetail(
-            @PathVariable Long id,
-            Model model) {
-
-        Craft craft = craftService.getActiveCraftById(id);
-
-        model.addAttribute("craft", craft);
-        User publisher = craft.getUser();
-        model.addAttribute("publisher", PublicUserReference.from(
-                publisher.getId(), publisher.getName(), publisher.getSurname(), publisher.getStatus()));
-        model.addAttribute("craftProperties", craftPropertyDisplayService.getCraftProperties(id));
-        model.addAttribute("craftImages", craftImageService.getImagesForCraft(id));
-        List<CraftPart> craftParts = craftPartService.getPartsByCraftId(id);
-        Map<Long, List<PartImage>> partImagesById = new LinkedHashMap<>();
-        for (CraftPart part : craftParts) {
-            partImagesById.put(part.getId(), partImageService.getImagesForPart(part.getId()));
-        }
-        model.addAttribute("craftParts", craftParts);
-        model.addAttribute("partImagesById", partImagesById);
-        model.addAttribute("partPropertiesById", craftPropertyDisplayService.getPartProperties(id));
-
-        return "crafts/detail";
-    }
 
     @GetMapping("/new")
     public String showCreateForm(Authentication authentication, Model model) {
@@ -178,7 +153,6 @@ public class CraftController {
 
         request.setTitle(craft.getTitle());
         request.setDescription(craft.getDescription());
-        request.setBackstory(craft.getBackstory());
         request.setLatitude(craft.getLatitude());
         request.setLongitude(craft.getLongitude());
 
@@ -215,6 +189,11 @@ public class CraftController {
 
         model.addAttribute("craftRequest", request);
         model.addAttribute("craftId", craft.getId());
+        model.addAttribute("craftOwnerId", craft.getUser().getId());
+        model.addAttribute("backstories", backstoryService.getForCraft(id));
+        if (craft.isActive()) {
+            model.addAttribute("viewerId", user.getId());
+        }
         model.addAttribute("craftImages", craftImageService.getImagesForCraft(craft.getId()));
         model.addAttribute("partImagesById", partImagesById);
         model.addAttribute("partPropertyValuesById", partPropertyValuesById);
@@ -227,13 +206,18 @@ public class CraftController {
     public String updateCraft(
             @PathVariable Long id,
             @ModelAttribute("craftRequest") CraftRequest request,
+            @RequestParam(value = "files", required = false) List<MultipartFile> files,
             Authentication authentication) {
 
         User user = requireActiveUser(authentication);
 
+        craftService.getCraftForEditing(id, user);
         processCategories(request, user);
 
         craftService.updateCraft(id, request, user);
+        if (files != null && files.stream().anyMatch(file -> !file.isEmpty())) {
+            craftImageService.uploadImages(id, user.getId(), files);
+        }
         uploadPartImages(id, request, user.getId());
 
         return "redirect:/crafts/my";

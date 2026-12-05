@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<body>
+<p th:fragment="trigger" class="small text-muted mt-2 mb-0">
+    Can't find the property you need?
+    <a href="#property-request-modal" data-bs-toggle="modal" aria-haspopup="dialog">Request a new property</a>.
+</p>
+<th:block th:fragment="component">
+    <div th:replace="~{fragments/submission-modal :: feedback}"></div>
+    <template id="part-property-request-trigger">
+        <p th:replace="~{fragments/property-request :: trigger}"></p>
+    </template>
+    <div th:replace="~{fragments/submission-modal :: modal(
+         'property-request-modal', @{/metadata-requests/new}, 'Request a New Property',
+         'Your request will be reviewed by an administrator. Submitting a request does not immediately add a new property to the catalog.',
+         'Submit Request', 'Property request submitted successfully. Your request is pending administrator review.',
+         ~{fragments/property-request :: fields})}"></div>
+    <script th:src="@{/js/submission-modal.js}" defer></script>
+</th:block>
+<th:block th:fragment="fields">
+    <label class="form-label" for="property-request-name">Proposed Property Name</label>
+    <input class="form-control mb-3" id="property-request-name" name="proposedName" maxlength="255" required>
+    <label class="form-label" for="property-request-description">Description</label>
+    <textarea class="form-control" id="property-request-description" name="description" rows="4" required
+              placeholder="Describe how the property would be used for Crafts, Parts, or both."></textarea>
+</th:block>
+</body>
+</html>

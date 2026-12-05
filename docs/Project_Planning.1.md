@@ -2,14 +2,16 @@
 
 ## Indigenous Craft Platform — Phase 1
 
-**Version:** 2.1 | **Date:** 18 October 2026  
+**Version:** 2.2
+**Baseline Date:** 18 October 2026
+**Last Updated:** 5 December 2026
 **Project:** Indigenous Craft Platform | **Phase:** 1
 
 ---
 
 ## 1. Planning Summary
 
-This plan organizes the one-person development effort into nine milestones from project baseline through final delivery. Target submission is 8 December 2026. Final days are reserved for regression, demo and submission rather than new feature development.
+This plan organizes the one-person development effort into nine milestones from project baseline through final delivery. Target submission is 8 December 2026. Final days are reserved for regression testing, documentation, release preparation, demo and submission rather than new feature development.
 
 | Item | Value |
 |---|---|
@@ -18,6 +20,7 @@ This plan organizes the one-person development effort into nine milestones from 
 | Target delivery | 8 December 2026 |
 | Tracking | GitHub Issues, Milestones and labels |
 | Source control | GitHub repository |
+| Target release | v0.9 pre-release |
 | Definition of done | Acceptance criteria met, behavior verified, changes committed and documentation updated where needed. |
 
 ## 2. Milestone Schedule
@@ -34,69 +37,32 @@ This plan organizes the one-person development effort into nine milestones from 
 | M8 — Deployment & Stabilization | 28 Nov 2026 | 4 Dec 2026 | Deployment, smoke tests, response-time check and release stabilization. |
 | M9 — Final Delivery | 5 Dec 2026 | 8 Dec 2026 | Final regression, README, known limitations, demo and submission. |
 
-> **Schedule note:** As of 18 October 2026, the planned M1 end date has passed and M2 is in progress. This table preserves the original baseline. If work remains open, revise the schedule and record the adjustment rather than treating past dates as future commitments.
+> **Schedule note:** This table preserves the original planning baseline. During implementation, selected features and design decisions evolved, including Craft Parts, Backstory management, metadata management, moderation and UI improvements. Actual progress and schedule deviations are tracked through GitHub Issues and Milestones. Remaining work and deferred features are documented as part of the final release.
 
 ## 3. Work Breakdown Structure
 
 | Work package | Included work |
 |---|---|
 | 1. Project initiation and planning | Vision/problem statement, stakeholders, elicitation, SRS, scope, schedule, WBS, risk register and GitHub setup. |
-| 2. Requirements and system design | Use cases/flows, wireframes, architecture, ERD, auth design, Category–Property model, search/filter design and external-service decisions. |
-| 3. Application foundation | Repository/build configuration, environment, database connectivity, initial schema/migrations and application skeleton. |
-| 4. Identity and profiles | Registration, email verification, login/logout, password reset, profile management, authorization and account-deletion behavior. |
-| 5. Craft management | Craft CRUD, categories, common/category-specific properties, master data, Backstory, tags, images, color and origin. |
-| 6. Discovery and social | Global search, advanced filters/suggestions, filter logic, public profiles, follows, paginated timeline and comments. |
-| 7. Administration and moderation | Property/value administration, requests, reports, account/craft deactivation, comment moderation and dashboard. |
-| 8. Verification and quality | Functional/integration tests, authorization, retention, search/filter tests, defect fixing and performance checks. |
-| 9. Deployment and delivery | Deployment config, smoke tests, README/setup, known limitations, final regression, demo and submission. |
+| 2. Requirements and system design | Use cases/flows, wireframes, architecture, ERD, domain class diagram, authentication design, Category–Property model, search/filter design and external-service decisions. |
+| 3. Application foundation | Repository/build configuration, environment variables, database connectivity, Flyway migrations and application skeleton. |
+| 4. Identity and profiles | Registration, email verification, login/logout, password reset, profile management, role-based authorization and account-deactivation behavior. |
+| 5. Craft management | Craft creation, editing, deactivation and reactivation, categories, common/category-specific properties, Parts, Part properties, Craft and Part images, multiple Backstories, tags, color selection and origin information. |
+| 6. Discovery and social | Global search, advanced filters/suggestions, filter logic, map-based discovery, public profiles, follows, paginated timeline and comments. |
+| 7. Administration and moderation | Shared property and option management, property requests, reports, account deactivation/reactivation, Craft suspension/reactivation, comment moderation and dashboard metrics. |
+| 8. Verification and quality | Unit, functional and integration tests, authorization, ownership validation, data retention, database migration checks, search/filter tests, UI improvements, defect fixing and performance checks. |
+| 9. Deployment and delivery | Deployment configuration, smoke tests, API documentation, README/setup, known limitations, final regression, deliverables organization, GitHub Wiki, v0.9 pre-release, demo and submission. |
 
 ## 4. Risk Register
 
 | ID | Risk | Impact | Likelihood | Mitigation |
 |---|---|---|---|---|
-| R1 | Scope growth from evolving mockup decisions | High | Medium | Keep Phase 1 boundaries explicit; record decisions in SRS; defer nonessential features. |
-| R2 | Category/property model is hard to maintain | High | Medium | Use reusable Property definitions, many-to-many CategoryProperty associations and a separate common-property scope. |
-| R3 | Color values become fragmented | Medium | Medium | Use visual swatches with HEX/RGB and controlled names/groups; finalize taxonomy before implementation. |
-| R4 | Image/map/email integration takes longer than expected | Medium | Medium | Choose simple providers early; isolate provider-specific logic and document limitations. |
-| R5 | Search/filter logic is inconsistent | High | Medium | Test case-insensitivity, same-property OR, cross-property AND and category-aware filters. |
-| R6 | Performance target lacks load definition | Medium | High | Define expected traffic/concurrency and repeatable test profile before validation. |
-| R7 | Single-developer schedule has little contingency | High | High | Prioritize core flows, review progress weekly and protect M9 for stabilization. |
-| R8 | Dashboard metrics are ambiguous | Medium | Medium | Define visitor method, WAU/MAU windows and report-count rules before coding. |
-| R9 | Account deletion confused with moderation deactivation | High | Medium | Test the two flows separately and document expected visibility and relationship behavior. |
-
-## 5. Dependencies and Sequencing
-
-- SRS and scope baseline inform system design.
-- Category–Property model precedes dynamic craft forms and category-aware filters.
-- Property/master-value model precedes searchable suggestions.
-- Authentication and authorization precede user-owned crafts, follows, comments and admin workflows.
-- Image, email and map approaches should be selected during design before integration.
-- Test alongside implementation; M7 consolidates integration and regression.
-
-## 6. GitHub Issue Management
-
-- Use Milestones to group work by delivery phase and due date.
-- Use Issues for requirements, documentation, design, implementation, testing, deployment and delivery—not only bugs/features.
-- Each issue should have a clear title, description, acceptance criteria, labels, milestone and dependencies where relevant.
-- Create focused M1/M2 issues first; detail later implementation issues after design decisions stabilize.
-- Close issues only when acceptance criteria are met and the relevant deliverable/code is in the repository.
-
-## 7. Definition of Done
-
-- Acceptance criteria are met and behavior is verified.
-- Relevant tests pass or known limitations are documented.
-- Changes are committed to GitHub.
-- Relevant documentation is updated.
-- No unresolved critical defect blocks milestone exit.
-
-## 8. Final Delivery Checklist
-
-- [ ] Guest browsing/search and public profiles work.
-- [ ] Registration, verification, login and password reset work.
-- [ ] Craft management supports Backstory, categories, properties and images according to chosen design.
-- [ ] Category-aware properties and filters follow documented OR/AND rules.
-- [ ] Follow, timeline, comment and report workflows enforce authorization.
-- [ ] Admin manages metadata, reviews reports, moderates content and views agreed metrics.
-- [ ] User account deletion and Admin deactivation are tested separately.
-- [ ] Deployment smoke tests and response-time checks are recorded.
-- [ ] README, setup instructions, known limitations and demo are prepared.
+| R1 | Scope growth from evolving requirements and mockup decisions | High | Medium | Keep Phase 1 boundaries explicit, record decisions in the SRS and defer nonessential features. |
+| R2 | Category/property model is hard to maintain | High | Medium | Use reusable property definitions, many-to-many category/property associations, category-independent common properties and configurable Craft/Part applicability. |
+| R3 | Color values become fragmented | Medium | Medium | Use predefined colors with names and HEX codes, support custom HEX values where permitted and prevent automatic creation of shared color options. |
+| R4 | External service integration takes longer than expected or becomes unavailable | Medium | Medium | Use Cloudinary for image storage and Leaflet/OpenStreetMap for map functionality. Isolate provider-specific logic, handle service failures gracefully and document limitations. |
+| R5 | Search/filter logic is inconsistent | High | Medium | Test case-insensitivity, same-property OR, cross-property AND, category-aware filters and consistency between grid and map discovery. |
+| R6 | Performance target lacks load definition | Medium | High | Define expected traffic/concurrency and a repeatable test profile before validating the response-time target. |
+| R7 | Single-developer schedule has little contingency | High | High | Prioritize core flows, review progress regularly, document deferred features and protect M9 for stabilization and delivery. |
+| R8 | Dashboard metrics are ambiguous | Medium | Medium | Define active users as distinct registered users with successful login events during the selected daily, weekly or monthly period. Use explicit report statuses and exclude visitor tracking. |
+| R9 | Account and Craft lifecycle rules are inconsistent | High | Medium | Distinguish account deactivation, owner-initiated Craft deactivation and administrative Craft suspension. Verify

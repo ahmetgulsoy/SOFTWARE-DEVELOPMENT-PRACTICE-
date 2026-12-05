@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+<section th:fragment="picker(title, limit, fieldName, images, craftId, partId)"
+         class="image-picker" data-image-picker th:attr="data-limit=${limit}"
+         th:with="savedCount=${images == null ? 0 : #lists.size(images)}">
+    <div class="d-flex flex-wrap align-items-baseline justify-content-between gap-2 mb-2">
+        <h3 class="h5 mb-0" th:text="${title}">Images</h3>
+        <output class="small text-muted" data-image-count aria-live="polite"
+                th:text="|${savedCount} / ${limit} images|"></output>
+    </div>
+    <div class="image-picker-grid">
+        <div th:each="image : ${images}" class="image-picker-thumbnail" data-saved-image>
+            <img th:src="${image.imageUrl}" th:alt="|${title} ${image.position}|">
+            <span class="badge text-bg-light">Saved</span>
+            <button type="button" class="image-remove btn btn-light btn-sm"
+                    th:aria-label="|Remove saved image ${image.position}|"
+                    th:attr="data-delete-url=${partId == null}
+                       ? @{/crafts/{id}/images/{imageId}/delete(id=${craftId},imageId=${image.id})}
+                       : @{/crafts/{id}/parts/{partId}/images/{imageId}/delete(id=${craftId},partId=${partId},imageId=${image.id})}">
+                <span aria-hidden="true">&times;</span>
+            </button>
+        </div>
+        <button type="button" class="image-add-tile" data-image-add
+                th:hidden="${savedCount >= limit}">+ Add Images</button>
+    </div>
+    <input type="file" th:name="${fieldName}" data-image-input
+           th:attr="data-field=${limit == 5 ? 'imageFiles' : null}" accept="image/jpeg,image/png" multiple hidden>
+    <p class="small text-muted mb-0 mt-2" th:text="|JPEG or PNG · 5 MB per image · Up to ${limit} images|"></p>
+    <p class="small text-danger mb-0" data-image-error role="alert" hidden></p>
+</section>
+</body>
+</html>

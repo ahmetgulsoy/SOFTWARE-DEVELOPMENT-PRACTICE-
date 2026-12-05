@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Metadata Management | Indigenous Craft</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+<body class="app-body">
+<nav th:replace="~{fragments/layout :: navbar('admin')}"></nav>
+<main class="container app-main py-4">
+    <header class="page-heading"><h1>Metadata Management</h1></header>
+    <nav th:replace="~{fragments/admin-navigation :: modules}"></nav>
+    <p th:if="${error}" class="alert alert-danger" role="alert" th:text="${error}"></p>
+    <p th:if="${success}" class="alert alert-success" role="status" th:text="${success}"></p>
+    <section class="section-card">
+        <h2 class="h5">Create property</h2>
+        <form th:action="@{/admin/metadata/properties}" method="post" id="create-property">
+            <div class="row g-3">
+                <label class="col-md-4">Name<input class="form-control" name="name" required maxlength="255"></label>
+                <label class="col-md-3">Type
+                    <select class="form-select" name="type">
+                        <option th:each="type : ${types}" th:value="${type}" th:text="${type}"></option>
+                    </select>
+                </label>
+                <label class="col-md-2">Applies to
+                    <select class="form-select" name="applicableLevel">
+                        <option th:each="level : ${levels}" th:value="${level}" th:text="${level}"></option>
+                    </select>
+                </label>
+                <label class="col-md-3">Scope
+                    <select class="form-select" name="common">
+                        <option value="true">Common</option>
+                        <option value="false">Category-specific</option>
+                    </select>
+                </label>
+            </div>
+            <label class="d-block mt-3" data-config="categories">Categories
+                <select class="form-select" name="categoryIds" multiple>
+                    <option th:each="category : ${categories}" th:value="${category.id}" th:text="${category.name}"></option>
+                </select>
+            </label>
+            <label class="d-block mt-3" data-config="units">Supported units
+                <select class="form-select" name="unitIds" multiple>
+                    <option th:each="unit : ${units}" th:value="${unit.id}" th:text="|${unit.name} (${unit.symbol})|"></option>
+                </select>
+            </label>
+            <label class="mt-3" data-config="selection"><input type="checkbox" name="multiSelect" value="true"> Allow multiple selections</label>
+            <label class="mt-3 ms-2" data-config="other"><input type="checkbox" name="allowOther" value="true"> Allow Other</label>
+            <fieldset class="mt-3" data-config="options">
+                <legend class="h6">Predefined options</legend>
+                <div data-option-rows></div>
+                <button class="btn btn-outline-secondary btn-sm" type="button" data-add-option>Add option</button>
+                <template data-option-template>
+                    <div class="d-flex flex-wrap gap-2 mb-2 align-items-end" data-option-row>
+                        <label>Value<input class="form-control" data-option-field="value" maxlength="80" required></label>
+                        <label>Description<input class="form-control" data-option-field="description" maxlength="300"></label>
+                        <label data-option-color>HEX<input class="form-control" data-option-field="colorHex" placeholder="#006699" maxlength="7" pattern="#[0-9a-fA-F]{6}" required></label>
+                        <button class="btn btn-outline-secondary" type="button" data-remove-option>Remove</button>
+                    </div>
+                </template>
+            </fieldset>
+            <button class="btn btn-primary mt-3">Create property</button>
+        </form>
+    </section>
+    <section class="section-card">
+        <h2 class="h5">Properties</h2>
+        <div class="table-responsive">
+            <table class="table">
+                <thead><tr><th>Name</th><th>Type</th><th>Scope</th><th>Level</th></tr></thead>
+                <tbody><tr th:each="property : ${properties}">
+                    <td><a th:href="@{/admin/metadata/properties/{id}(id=${property.id})}" th:text="${property.name}"></a></td>
+                    <td th:text="${property.type}"></td>
+                    <td th:text="${property.common ? 'Common' : 'Category-specific'}"></td>
+                    <td th:text="${property.applicableLevel}"></td>
+                </tr></tbody>
+            </table>
+        </div>
+    </section>
+</main>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+<script th:src="@{/js/admin-metadata.js}" defer></script>
+</body>
+</html>

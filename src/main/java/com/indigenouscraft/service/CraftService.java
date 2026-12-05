@@ -2,6 +2,11 @@ package com.indigenouscraft.service;
 
 import com.indigenouscraft.dto.CraftRequest;
 import com.indigenouscraft.entity.Craft;
+import com.indigenouscraft.enums.CraftStatus;
+import com.indigenouscraft.enums.UserRole;
+import com.indigenouscraft.enums.UserStatus;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
 import com.indigenouscraft.entity.User;
 import com.indigenouscraft.repository.CraftRepository;
 import org.springframework.stereotype.Service;
@@ -48,7 +53,6 @@ public class CraftService {
         Craft craft = new Craft();
         craft.setTitle(request.getTitle());
         craft.setDescription(request.getDescription());
-        craft.setBackstory(request.getBackstory());
         craft.setLatitude(request.getLatitude());
         craft.setLongitude(request.getLongitude());
         craft.setUser(user);
@@ -90,19 +94,20 @@ public class CraftService {
 
     public Craft getCraftForEditing(Long craftId, User user) {
 
-        return craftRepository.findByIdAndUser_Id(craftId, user.getId())
+        Craft craft = craftRepository.findByIdAndUser_Id(craftId, user.getId())
                 .orElseThrow(() ->
                         new EntityNotFoundException("Craft not found"));
+        ensureEditable(craft);
+        return craft;
     }
 
     @Transactional
     public Craft updateCraft(Long craftId, CraftRequest request, User user) {
 
-        Craft craft = getCraftForEditing(craftId, user);
+        Craft craft = lockOwnedEditableCraft(craftId, user.getId());
 
         craft.setTitle(request.getTitle());
         craft.setDescription(request.getDescription());
-        craft.setBackstory(request.getBackstory());
         craft.setLatitude(request.getLatitude());
         craft.setLongitude(request.getLongitude());
         craft.setCategories(getCategoriesByIds(request.getCategoryIds()));
@@ -195,26 +200,60 @@ public class CraftService {
                                 org.springframework.http.HttpStatus.NOT_FOUND, "Craft not found"));
     }
 
-    public void deactivateCraft(Long craftId, User user) {
-
-        Craft craft = getCraftForEditing(craftId, user);
-
-        craft.setActive(false);
-
-        craftRepository.save(craft);
+    public Craft getCraftWithOwner(Long id) {
+        return craftRepository.findWithOwner(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Craft not found"));
     }
 
+    public Craft lockOwnedEditableCraft(Long id, Long userId) {
+        Craft craft = lockCraft(id);
+        if (!craft.getUser().getId().equals(userId)) throw new AccessDeniedException("Access denied");
+        ensureEditable(craft);
+        return craft;
+    }
+
+    @Transactional
+    public void deactivateCraft(Long craftId, User user) {
+        transition(lockOwnedEditableCraft(craftId, user.getId()), CraftStatus.DEACTIVATED, CraftStatus.ACTIVE);
+    }
+
+    @Transactional
     public void reactivateCraft(Long craftId, User user) {
+        transition(lockOwnedEditableCraft(craftId, user.getId()), CraftStatus.ACTIVE, CraftStatus.DEACTIVATED);
+    }
 
-        Craft craft = getCraftById(craftId);
+    @Transactional
+    public void suspendCraft(Long id, User admin) {
+        ensureAdministrator(admin);
+        transition(lockCraft(id), CraftStatus.SUSPENDED, CraftStatus.ACTIVE, CraftStatus.DEACTIVATED);
+    }
 
-        if (!craft.getUser().getId().equals(user.getId())) {
-            throw new AccessDeniedException("Access denied");
+    @Transactional
+    public void administrativelyReactivateCraft(Long id, User admin) {
+        ensureAdministrator(admin);
+        transition(lockCraft(id), CraftStatus.ACTIVE, CraftStatus.DEACTIVATED, CraftStatus.SUSPENDED);
+    }
+
+    private Craft lockCraft(Long id) {
+        return craftRepository.findForStatusUpdate(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Craft not found"));
+    }
+
+    private void ensureEditable(Craft craft) {
+        if (craft.isSuspended()) throw new AccessDeniedException("Suspended Crafts are read-only");
+    }
+
+    private void ensureAdministrator(User user) {
+        if (user.getRole() != UserRole.ADMIN || user.getStatus() != UserStatus.ACTIVE) {
+            throw new AccessDeniedException("Administrator access required");
         }
+    }
 
-        craft.setActive(true);
-
-        craftRepository.save(craft);
+    private void transition(Craft craft, CraftStatus target, CraftStatus... allowedStatuses) {
+        if (!List.of(allowedStatuses).contains(craft.getStatus())) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "This Craft status transition is unavailable");
+        }
+        craft.setStatus(target);
     }
 
 }

@@ -1,6 +1,7 @@
 
 package com.indigenouscraft.entity;
 import com.indigenouscraft.entity.Category;
+import com.indigenouscraft.enums.CraftStatus;
 
 import jakarta.persistence.*;
 import java.time.LocalDateTime;
@@ -30,8 +31,8 @@ public class Craft {
     @Column(nullable = false, columnDefinition = "TEXT")
     private String description;
 
-    @Column(columnDefinition = "TEXT")
-    private String backstory;
+    @OneToMany(mappedBy = "craft")
+    private List<Backstory> backstories = new ArrayList<>();
 
     private Double latitude;
 
@@ -75,8 +76,9 @@ public class Craft {
     @Column(nullable = false, updatable = false)
     private LocalDateTime createdAt;
 
-    @Column(name = "is_active", nullable = false)
-    private boolean isActive = true;
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 20)
+    private CraftStatus status = CraftStatus.ACTIVE;
 
     // Getters and Setters
 
@@ -120,12 +122,8 @@ public class Craft {
         this.description = description;
     }
 
-    public String getBackstory() {
-        return backstory;
-    }
-
-    public void setBackstory(String backstory) {
-        this.backstory = backstory;
+    public List<Backstory> getBackstories() {
+        return backstories;
     }
 
     public Double getLatitude() {
@@ -183,11 +181,19 @@ public class Craft {
     }
 
     public boolean isActive() {
-        return isActive;
+        return status == CraftStatus.ACTIVE;
     }
 
-    public void setActive(boolean active) {
-        isActive = active;
+    public CraftStatus getStatus() {
+        return status;
+    }
+
+    public void setStatus(CraftStatus status) {
+        this.status = status;
+    }
+
+    public boolean isSuspended() {
+        return status == CraftStatus.SUSPENDED;
     }
 
     public List<CraftImage> getCraftImages() {

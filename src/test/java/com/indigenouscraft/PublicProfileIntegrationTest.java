@@ -220,7 +220,8 @@ class PublicProfileIntegrationTest {
         craft.setUser(publisher);
         craft.setTitle(title);
         craft.setDescription("Test description");
-        craft.setActive(active);
+        craft.setStatus(active ? com.indigenouscraft.enums.CraftStatus.ACTIVE
+                : com.indigenouscraft.enums.CraftStatus.DEACTIVATED);
         return crafts.saveAndFlush(craft);
     }
 
