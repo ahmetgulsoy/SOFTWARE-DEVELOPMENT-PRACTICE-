@@ -1,18 +1,18 @@
 # Indigenous Craft Platform
-## API Documentation — Release 1.0.0
+## API Documentation — v0.9 Code Freeze
 
 ### 1. API Overview
 
-The Indigenous Craft Platform provides HTTP endpoints for account management, craft management, dynamic attributes, craft discovery, map-based search, public user profiles, social interactions, and account administration.
+The Indigenous Craft Platform provides HTTP endpoints for account management, craft management, dynamic attributes, craft discovery, map-based search, public user profiles, social interactions, property requests, reporting, moderation, metadata management, and administrative dashboard metrics.
 
 The API documentation follows the OpenAPI 3.0.3 specification and covers the HTTP endpoints documented for the current release.
 
 | Item | Description |
 |---|---|
 | Application | Indigenous Craft Platform |
-| API Version | 1.0.0 |
+| Documentation Version | 0.9 |
 | API Specification | OpenAPI 3.0.3 |
-| Documentation Interface | This guide and the [consolidated OpenAPI specification](openapi.json) |
+| Documentation Interface | This guide and the [consolidated OpenAPI specification](../swagger/openapi.json) |
 | Backend Framework | Spring Boot |
 | Web Framework | Spring MVC |
 | Authentication | Session-based authentication |
@@ -29,7 +29,7 @@ The application supports three main endpoint types:
 | Endpoint Type | Description | Response |
 |---|---|---|
 | MVC Page Endpoint | Retrieves server-rendered Thymeleaf pages. | HTML |
-| MVC Form Submission | Processes form submissions and state-changing operations. | HTML or HTTP redirect |
+| MVC Form Submission | Processes form submissions and state-changing operations. | HTML, redirect, empty response, or modal JSON error |
 | JSON API Endpoint | Provides dynamic data and supports asynchronous frontend interactions. | JSON |
 
 The OpenAPI specification documents existing endpoint behavior without introducing a separate API layer or modifying the application architecture.
@@ -40,7 +40,7 @@ The application uses Spring Security with session-based authentication.
 
 Following successful authentication, the browser maintains the authenticated session through the `JSESSIONID` cookie.
 
-Protected endpoints require an authenticated session. State-changing requests additionally require a valid CSRF token, which can be submitted through the `X-CSRF-TOKEN` HTTP header or the `_csrf` form field.
+Protected endpoints require an active account with an authenticated session. Every documented POST and DELETE requires a valid CSRF token, including registration, login, and logout. Send the token in the `X-CSRF-TOKEN` header or the `_csrf` form field. For multipart uploads, use the header so Spring Security can read it before multipart form binding.
 
 The application supports two user roles:
 
@@ -49,7 +49,7 @@ The application supports two user roles:
 | USER | Access to authenticated member functionality, subject to ownership and business rules. |
 | ADMIN | Access to member functionality, the Admin Panel, and administrative operations. |
 
-Public endpoints, including Craft Discovery and Public User Profiles, can be accessed without authentication.
+Discovery, attribute lookups, and public profiles are accessible to guests. My Crafts, Craft create and edit pages, Craft writes, follow actions and lists, user reporting, and property-request submission require sign-in. Guests are redirected to `/login` on protected routes, except follow and unfollow redirect to `/register`. On a protected write, CSRF validation can return 403 before the sign-in redirect. Every `/admin` route requires the ADMIN role.
 
 ### 4. HTTP Response Codes
 
@@ -58,28 +58,29 @@ The following HTTP status codes are documented according to the endpoint behavio
 | Status Code | Description | Example |
 |---|---|---|
 | 200 OK | Successful request or rendered MVC page. | Craft detail, search results, Follow response |
-| 204 No Content | Successful operation without a response body. | Administrative account status update |
+| 204 No Content | Operation completed without a response body. | Account status update, successful modal submission, unavailable origin label |
 | 302 Found | Redirect to another application page. | Successful registration, login, Craft creation |
 | 400 Bad Request | Invalid request parameters or business validation failure mapped to HTTP 400. | Invalid numeric filter, self-follow |
 | 403 Forbidden | Request denied due to security or authorization restrictions. | Invalid CSRF token, insufficient privileges |
 | 404 Not Found | Requested resource or location cannot be found. | Nonexistent Craft, unresolved location |
-| 409 Conflict | Requested operation conflicts with the current resource state. | Following a non-active account |
+| 409 Conflict | Requested operation conflicts with the current resource state. | Following an inactive account or resolving an already reviewed item |
+| 500 Internal Server Error | Framework error for an unhandled exception. | A missing or unowned Craft at the edit lookup, or an unmatched image on deletion |
 
-For MVC form submissions, validation errors may also be displayed within an HTML page returned with HTTP 200.
+MVC forms may render validation feedback with HTTP 200 or redirect with flash feedback. Errors handled by Spring use its normal error response. The Craft report and property-request modal handlers return a JSON `message` for the errors they handle explicitly.
 
 ### 5. API Endpoint Catalogue
 
-The endpoints are organized into five functional groups.
+Path IDs are numeric. For the complete status and schema definitions for each operation, see the [OpenAPI specification](../swagger/openapi.json).
 
 #### 5.1 Accounts
 
 | Method | Endpoint | Description |
 |---|---|---|
-| GET | `/register` | Display the registration form. |
+| GET | `/register` | Display the registration form. The presence of `success` shows confirmation. |
 | POST | `/register` | Register a new user account. |
-| GET | `/login` | Display the login form. |
-| POST | `/login` | Authenticate a user and establish a session. |
-| POST | `/logout` | Terminate the authenticated session. |
+| GET | `/login` | Display the login form. The presence of `error` or `logout` shows feedback. |
+| POST | `/login` | Submit `email` and `password`. Redirects to `/discovery` on success or `/login?error` on failure. |
+| POST | `/logout` | End the session if present and redirect to `/login?logout`. |
 
 #### 5.2 Discovery
 
@@ -87,10 +88,11 @@ The endpoints are organized into five functional groups.
 |---|---|---|
 | GET | `/` | Redirect to the Discovery page. |
 | GET | `/discovery` | Search and browse Crafts using available filters. |
-| GET | `/discovery/map/crafts` | Retrieve matching Crafts within geographical bounds. |
-| GET | `/discovery/map/geocode` | Resolve a location name into geographical coordinates. |
-| GET | `/discovery/filters` | Retrieve available filters for selected categories. |
-| GET | `/discovery/suggestions` | Retrieve matching property value suggestions. |
+| GET | `/discovery/map/crafts` | Return JSON markers for required `south`, `north`, `west`, and `east` bounds, with optional Discovery filters. |
+| GET | `/discovery/map/geocode` | Resolve required query `q` to one JSON location, or return 404. |
+| GET | `/discovery/map/geocode/options` | Resolve required query `q` to up to five JSON locations in provider order. An unmatched query returns an empty array. |
+| GET | `/discovery/filters` | Return JSON filter definitions for optional `categoryIds`. |
+| GET | `/discovery/suggestions` | Return a JSON string array for required `attributeId`, optional `categoryIds`, and optional prefix `q`. |
 
 #### 5.3 Craft Management
 
@@ -110,34 +112,41 @@ The endpoints are organized into five functional groups.
 | POST | `/crafts/{id}/parts/{partId}/images/{imageId}/delete` | Remove a Part image. |
 | POST | `/crafts/{id}/deactivate` | Deactivate a Craft. |
 | POST | `/crafts/{id}/reactivate` | Reactivate a Craft. |
-| POST | `/crafts/{id}/comments` | Add a comment as the signed-in member. |
-| POST | `/crafts/{id}/comments/{commentId}` | Edit the author's own visible comment. |
-| POST | `/crafts/{id}/backstories` | Add a Backstory. |
-| POST | `/crafts/{id}/backstories/{backstoryId}` | Edit an authored Backstory. |
-| POST | `/crafts/{id}/backstories/{backstoryId}/delete` | Remove an authored Backstory. |
+| POST | `/crafts/{craftId}/comments` | Add a comment as the signed-in member. |
+| POST | `/crafts/{craftId}/comments/{id}` | Edit the author's own visible comment. |
+| POST | `/crafts/{craftId}/backstories` | Add a Backstory. |
+| POST | `/crafts/{craftId}/backstories/{backstoryId}` | Edit an authored Backstory. |
+| POST | `/crafts/{craftId}/backstories/{backstoryId}/delete` | Remove an authored Backstory. |
 | POST | `/crafts/{id}/reports` | Report a public Craft. |
-| POST | `/crafts/{id}/comments/{commentId}/reports` | Report a visible comment. |
+| POST | `/crafts/{craftId}/comments/{id}/reports` | Report a visible comment. |
 
-Craft Parts are managed through the existing Craft creation and update endpoints rather than through separate Part creation and update endpoints.
+Craft forms use multipart when sending files and can use URL-encoded fields when sending only text. The update submits the full Part list and removes omitted existing Parts. Editing, image writes, and owner status changes require ownership. Suspended Crafts are read-only for owners. Backstory writes require an active Craft and use `content` on create or edit. Only the author may edit or delete a Backstory. Set `returnToEdit=true` to redirect to Craft edit instead of Craft detail, with `#backstories` in either case.
 
 #### 5.4 Public Profiles and Social Interactions
 
 | Method | Endpoint | Description |
 |---|---|---|
-| GET | `/users/{id}` | Display a public user profile. |
+| GET | `/users/{id}` | Display a public profile with optional `page` (default 0), or an unavailable page for an existing inactive account. |
 | POST | `/users/{id}/reports` | Report a user with a public profile. |
-| GET | `/users/{id}/followers` | Display the user's followers. |
-| GET | `/users/{id}/following` | Display the accounts followed by the user. |
+| GET | `/users/{id}/followers` | Display an active profile's followers to signed-in members, with optional `page` (default 0). |
+| GET | `/users/{id}/following` | Display the active accounts an active profile follows to signed-in members, with optional `page` (default 0). |
 | POST | `/users/{id}/follow` | Follow an active user. |
 | DELETE | `/users/{id}/follow` | Unfollow a user. |
 
-#### 5.5 Administration
+#### 5.5 Shared Property Requests
+
+| Method | Endpoint | Description |
+|---|---|---|
+| GET | `/metadata-requests/new` | Render the signed-in member form. |
+| POST | `/metadata-requests/new` | Submit `proposedName` and `description`. The regular form returns HTML or a redirect. The modal returns 204 or a JSON validation error. |
+
+#### 5.6 Administration
 
 | Method | Endpoint | Description |
 |---|---|---|
 | GET | `/admin` | Display the server-rendered Admin Panel and module navigation. |
 | GET | `/admin/dashboard` | Display metrics for `period=day\|week\|month`, defaulting to `day`. |
-| GET | `/admin/reports` | Review reports with optional `targetType` and `status` filters. |
+| GET | `/admin/reports` | Review reports with optional `targetType` (`CRAFT`, `USER`, `COMMENT`) and `status` (`PENDING`, `ACCEPTED`, `REJECTED`). |
 | POST | `/admin/reports/{id}/accept` | Accept a pending report without moderating content. |
 | POST | `/admin/reports/{id}/reject` | Reject a pending report without moderating content. |
 | GET | `/admin/lookup` | Redirect to the administrative review page by `target=CRAFT\|USER` and `id`. |
@@ -146,13 +155,13 @@ Craft Parts are managed through the existing Craft creation and update endpoints
 | POST | `/admin/crafts/{id}/suspend` | Suspend an active or owner-deactivated Craft. |
 | POST | `/admin/crafts/{id}/reactivate` | Reactivate a suspended or owner-deactivated Craft. |
 | GET | `/admin/users/{id}` | Review a user account and its owned Crafts. |
-| POST | `/admin/crafts/{id}/comments/{commentId}/delete` | Remove a comment from public view while retaining it. |
-| GET | `/admin/metadata-requests` | Review submitted requests with optional `status`. |
+| POST | `/admin/crafts/{craftId}/comments/{id}/delete` | Remove a comment from public view while retaining it. |
+| GET | `/admin/metadata-requests` | Review submitted requests with optional `status` (`PENDING`, `ACCEPTED`, `REJECTED`). |
 | POST | `/admin/metadata-requests/{id}/accept` | Accept a pending request without creating a property. |
 | POST | `/admin/metadata-requests/{id}/reject` | Reject a pending request without changing metadata. |
 | GET | `/admin/metadata` | List property definitions and display the creation form. |
 | GET | `/admin/metadata/properties/{id}` | Display permitted property management actions. |
-| POST | `/admin/metadata/properties` | Create a definition from type, scope, level, associations, options and applicable units. |
+| POST | `/admin/metadata/properties` | Create a definition from `name`, `type`, `applicableLevel`, and optional scope, associations, selection flags, units, and options. |
 | POST | `/admin/metadata/properties/{id}/name` | Update `name`. |
 | POST | `/admin/metadata/properties/{id}/categories` | Add an existing `categoryId`. |
 | POST | `/admin/metadata/properties/{id}/options` | Add `value`, optional `description` and applicable `colorHex`. |
@@ -160,7 +169,7 @@ Craft Parts are managed through the existing Craft creation and update endpoints
 | POST | `/admin/users/{id}/deactivate` | Deactivate a user account. |
 | POST | `/admin/users/{id}/reactivate` | Reactivate a user account. |
 
-All routes under `/admin/**` require an authenticated account with the ADMIN role. Existing administrative POST operations also require a valid CSRF token.
+Admin review pages and lists render HTML. Admin Craft origin returns JSON or 204. Lookup redirects based on the required `target` and `id`. Invalid lookup parameters, review filters, and dashboard periods return 400. Resolution actions redirect to their review lists, return 404 for a missing item, and return 409 if it was already resolved.
 
 ### 6. Representative Request and Response Examples
 
@@ -222,6 +231,8 @@ Content-Type: text/html
 
 **Example Request — Create a Craft with a numeric attribute, location, and Part**
 
+Send the session cookie and `X-CSRF-TOKEN` header with these multipart fields.
+
 ```text
 title = Coiled reed basket
 description = Hand-coiled reed basket with a wrapped rim.
@@ -237,7 +248,6 @@ parts[0].name = Wrapped rim
 parts[0].description = The upper edge is wrapped in reed.
 parts[0].propertiesSubmitted = false
 
-_csrf = <csrf-token>
 ```
 
 In this example:
@@ -268,8 +278,12 @@ The Craft and its associated information are created, and the browser is redirec
 
 **Example Request**
 
+The multipart headers below omit the generated boundary for readability.
+
 ```http
 POST /crafts/101
+Cookie: JSESSIONID=<session-id>
+X-CSRF-TOKEN: <csrf-token>
 Content-Type: multipart/form-data
 ```
 
@@ -292,10 +306,9 @@ parts[0].propertiesSubmitted = false
 parts[1].name = Base
 parts[1].description = Coiled base.
 
-_csrf = <csrf-token>
 ```
 
-An existing Part is identified through its ID, while a new Part is submitted without an ID.
+This update retains Part 9, adds Base, and removes any existing Parts omitted from the request. `propertiesSubmitted=false` preserves the existing Part property values.
 
 **Successful Response**
 
@@ -430,13 +443,13 @@ The Discovery endpoint supports keyword search, category filtering, dynamic prop
 | Parameter | Description |
 |---|---|
 | q | Search keyword |
-| categoryIds | Selected category identifiers |
+| categoryIds | Selected category identifiers. Repeat the parameter for multiple IDs. |
 | pv.{id} | Text or choice-based property value |
 | pn.{id} | Numeric property value |
-| po.{id} | Numeric comparison operator |
-| pu.{id} | Selected unit identifier |
-| page | Zero-based page index |
-| view | Grid or map view |
+| po.{id} | Numeric comparison operator (`=`, `<`, `<=`, `>`, `>=`). Defaults to `=`. |
+| pu.{id} | Supported unit ID, required for numeric properties that use units. |
+| page | Zero-based page index, default 0. Grid view treats negative values as zero. |
+| view | `map` selects the map, case-insensitively. Other values select the default grid view. |
 
 **Example Request — Combined search and filtering**
 
@@ -698,8 +711,7 @@ Returns `200 OK` with HTML navigation to Dashboard, Reports, Metadata Requests, 
 `GET /metadata-requests/new` renders the form for signed-in members. Submit a CSRF-protected
 `POST /metadata-requests/new` with `proposedName` and `description`. For example,
 `proposedName=Fiber+origin&description=Describe+where+the+fiber+was+grown`.
-Successful submissions redirect to the form. Admin resolutions record the administrator
-and timestamp. A repeated resolution of an already resolved request returns `409 Conflict`.
+The proposed name must be nonblank and at most 255 characters. The description must be nonblank. Successful submissions redirect to `/metadata-requests/new` with confirmation. Invalid regular submissions render the form with status 200 and validation feedback. Admin resolutions record the administrator and timestamp. A repeated resolution of an already resolved request returns `409 Conflict`.
 
 The Craft editor modal sends the same form POST with `X-Modal-Submission: true`. A
 successful submission returns `204 No Content` and creates a pending request.
@@ -708,24 +720,21 @@ Validation failures return `400 Bad Request` with a JSON body of the form
 
 #### 6.14 Comment on a Craft
 
-Submit `content=I+recognize+this+weave` to the comment endpoint with the session and CSRF token.
-The maximum content length is 1,024 characters. Successful writes redirect to the Craft's
-comments. The administrative delete endpoint retains the original content and author.
+Send `content=I+recognize+this+weave.` in a session-authenticated, CSRF-protected form POST to `/crafts/101/comments`. Comments require an active Craft and nonblank content of at most 1,024 characters. Success and form validation failures both return 302 to `/crafts/101#comments`, with feedback on validation failure.
+
+Edit a visible comment through `POST /crafts/101/comments/9`. A different author receives 403. A missing or deleted comment returns 404. Admin deletion retains the original content and author and redirects to Craft detail. Submit `returnToReview=true` to return to administrative Craft review. Both redirects include `#comments`.
 
 #### 6.15 Craft and Account Moderation
 
 Submit a CSRF-protected `POST /admin/crafts/42/suspend` to suspend Craft 42. The response
 redirects to `/admin/crafts/42`. Owner edits, image writes and reactivation of a suspended
-Craft return `403`. The owner can see the suspended record at its detail URL. Other
-non-admin viewers receive `404`. Administrative account POSTs retain their `204` response
-and redirect to account review when the form submits `returnToProfile=true`.
+Craft return `403`. Only the owner can view a suspended Craft at its public detail URL. Administrators use the review URL. Other requests to the public detail URL return `404`. Invalid Craft status transitions return 409. Administrative account POSTs return 204 by default. When the form submits `returnToProfile=true`, they redirect to account review. Account reactivation returns 409 for an account awaiting email verification.
 
 #### 6.16 Submit a Report
 
 Signed-in members can send CSRF-protected form POSTs to `/crafts/{id}/reports`,
-`/users/{id}/reports`, and `/crafts/{id}/comments/{commentId}/reports`. For example,
-`reason=OTHER&description=The+listed+origin+is+incorrect`. A reason is mandatory and
-OTHER requires a description. The form returns to the target with feedback, including
+`/users/{id}/reports`, and `/crafts/{craftId}/comments/{id}/reports`. For example,
+`reason=OTHER&description=The+listed+origin+is+incorrect`. Use `SPAM`, `INAPPROPRIATE`, `MISLEADING`, or `OTHER` as the reason. `OTHER` requires a nonblank description. The form returns to the target with feedback, including
 for self-reports and duplicate pending reports. A missing or unavailable target returns
 `404`. Admin resolutions are final and a repeated decision returns `409`.
 
@@ -737,15 +746,34 @@ The session and CSRF requirements also apply.
 
 #### 6.17 Administrative Dashboard
 
-`GET /admin/dashboard?period=week` returns HTML for an authenticated administrator.
+`GET /admin/dashboard?period=week` returns HTML for an authenticated administrator. The period defaults to `day` and accepts `day`, `week`, or `month` case-insensitively. Other values return 400.
 Time-based metrics use inclusive start and exclusive end boundaries, with Monday as
 the first day of the week. Set `ADMIN_REPORTING_TIMEZONE` to a Java timezone identifier
-to override the default `Europe/Istanbul`. Activity counts distinct successful login
-users and cover events recorded from deployment onward. Report counts are current totals.
+to override the default `Europe/Istanbul`. The active-user metric counts distinct users with a recorded successful login in the selected period. Login history begins when event recording is deployed. The period also applies to newly created Crafts. Registered-user and report-status counts are current totals.
+
+#### 6.18 Manage a Property Definition
+
+An administrator can send this URL-encoded form with a valid session and CSRF token. Category 7 must exist.
+
+```http
+POST /admin/metadata/properties
+Cookie: JSESSIONID=<session-id>
+X-CSRF-TOKEN: <csrf-token>
+Content-Type: application/x-www-form-urlencoded
+
+name=Fiber+origin&type=CHOICE&applicableLevel=BOTH&common=false&categoryIds=7&options%5B0%5D.value=Forest&options%5B0%5D.description=Fiber+gathered+from+a+forest.
+```
+
+A successful creation returns 302 to the new property detail, for example `/admin/metadata/properties/42`. A validation or integrity error redirects to the catalog with feedback.
+
+- Types are `TEXT`, `NUMBER`, `CHOICE`, and `COLOR`. Levels are `CRAFT`, `PART`, and `BOTH`.
+- Omitted `common`, `multiSelect`, and `allowOther` default to false. Category-specific properties require category IDs. Common properties omit them. Numeric properties may specify active unit IDs.
+- Choice and color properties support options and multi-select. Only choice supports `allowOther`. An option requires a nonblank value of at most 80 characters. Color options also require a six-digit `colorHex`. Option descriptions may contain up to 300 characters. A blank description clears it.
+- Rename, category linking, option creation, and description updates redirect to the property detail with feedback. A missing required property, category, or option returns 404.
 
 ### 7. OpenAPI Specification
 
-The [consolidated OpenAPI 3.0.3 document](openapi.json) covers the application controllers and the login and logout form endpoints. It includes:
+The [consolidated OpenAPI 3.0.3 document](../swagger/openapi.json) covers the application controllers and the login and logout form endpoints. It includes:
 
 - Endpoint paths and HTTP methods.
 - Functional endpoint groups.

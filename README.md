@@ -42,3 +42,7 @@ starting with:
 - `README.md` - General information about the project
 - `Wiki` - Detailed project and software development documentation
 - `Issues` - Tasks and activities related to the project
+
+## Setup and deployment
+
+See the [Deployment and Setup Guide](docs/Deployment_and_Setup_Guide.md) for local PostgreSQL, application startup, isolated tests, and Render configuration.

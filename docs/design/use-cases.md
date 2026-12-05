@@ -1,140 +1,177 @@
 # Indigenous Craft Platform — Use Case Catalogue
 
+**Version:** 2.0 | **Last Updated:** 5 December 2026  
+**Project:** Indigenous Craft Platform | **Phase:** 1  
+**Release:** v0.9
+
 ## 1. Overview
 
-The [Phase 1 administration record](../testing/PHASE_1_ADMIN_IMPLEMENTATION.md) documents
-the implemented workflows. This earlier catalogue includes superseded proposals for
-category reporting, visitor tracking, option requests and metadata deactivation.
-Current administrative scope and remaining Phase 1 requirements are tracked against the SRS.
+The Indigenous Craft Platform is a web-based social and discovery platform for handmade and culturally rooted crafts.
 
-The Indigenous Craft Platform is a web-based social and discovery platform for handmade and culturally rooted crafts. Users can discover crafts, share their own creations, follow other users, and interact with the community. Administrators manage platform data, review reports, and moderate content.
+Users can discover crafts, publish their own creations, manage Craft Parts, contribute Backstories, follow other users, and interact with the community.
+
+Administrators manage shared metadata, review requests and reports, moderate users and content, and monitor platform metrics.
+
+This catalogue describes the main use cases of the current release. Deferred Phase 1 requirements are identified separately.
 
 ## 2. Actors
 
 | Actor | Description |
 |---|---|
-| Guest | An unauthenticated visitor who can browse, search, filter, and view publicly available crafts and profiles. |
-| Registered User | An authenticated user who can publish crafts, manage their profile, follow other users, comment, and submit reports and requests. |
-| Admin | An administrator who manages platform data, reviews requests and reports, and moderates users and content. |
+| Guest | An unauthenticated visitor who can browse, search, filter, and view publicly available Crafts and profiles. |
+| Registered User | An authenticated user who can manage their Crafts, contribute Backstories, follow users, comment, and submit reports and property requests. |
+| Admin | An authorized administrator who manages shared metadata, reviews requests and reports, moderates users and content, and monitors platform metrics. |
 
 ## 3. Authentication and Profile
 
 | ID | Use Case | Actor | Description |
 |---|---|---|---|
 | UC-01 | Register Account | Guest | Creates an account by providing the required registration information. |
-| UC-02 | Verify Email | Guest | Verifies the email address associated with a new account. |
 | UC-03 | Log In | Guest | Authenticates using valid credentials. |
-| UC-04 | Log Out | Registered User | Ends the current authenticated session. |
-| UC-05 | Reset Password | Guest | Requests a password reset and sets a new password through the reset flow. |
-| UC-06 | View Own Profile | Registered User | Views their own profile and account information. |
-| UC-07 | Edit Profile | Registered User | Updates their profile information. |
-| UC-08 | Delete Account | Registered User | Deletes their account while retaining their existing crafts and comments under a deleted-user identity. |
-| UC-09 | View Public Profile | Guest, Registered User | Views another user's publicly available profile information and craft content. |
-| UC-10 | View Followers / Following Lists | Registered User | Views the accounts that a user follows and the accounts following that user. Guests can see counts but not the lists. |
+| UC-04 | Log Out | Registered User, Admin | Ends the current authenticated session. |
+| UC-06 | View Own Profile | Registered User | Views their own profile and publicly available account information. |
+| UC-09 | View Public Profile | Guest, Registered User | Views another user's public profile, Craft content, and social statistics. |
+| UC-10 | View Followers / Following Lists | Registered User | Views the accounts following a user and the accounts followed by that user. |
 
 ## 4. Craft Discovery
 
 | ID | Use Case | Actor | Description |
 |---|---|---|---|
-| UC-11 | Browse Crafts | Guest, Registered User | Browses publicly available crafts. |
-| UC-12 | Search Crafts | Guest, Registered User | Searches crafts using relevant text, including titles, descriptions, backstories, tags, categories, and property values. |
-| UC-13 | Filter Crafts | Guest, Registered User | Filters crafts using categories and available craft properties. |
-| UC-14 | View Craft Details | Guest, Registered User | Views a craft's details, images, story, properties, origin, and available comments. |
-| UC-15 | View Crafts on Map | Guest, Registered User | Views crafts according to their recorded origin locations on a map. |
+| UC-11 | Browse Crafts | Guest, Registered User | Browses publicly available Crafts. |
+| UC-12 | Search Crafts | Guest, Registered User | Searches Crafts using relevant text, categories, Backstories, and property values. |
+| UC-13 | Filter Crafts | Guest, Registered User | Filters Crafts using categories and applicable Craft-level properties. |
+| UC-14 | View Craft Details | Guest, Registered User | Views Craft information, images, properties, Parts, Backstories, origin, and comments. |
+| UC-15 | View Crafts on Map | Guest, Registered User | Discovers Crafts according to their recorded origin locations. |
 
 ## 5. Craft Management
 
 | ID | Use Case | Actor | Description |
 |---|---|---|---|
-| UC-16 | Create Craft | Registered User | Publishes a craft with its title, description, images, categories, properties, and other supported information. |
-| UC-17 | Edit Own Craft | Registered User | Updates a craft created by the current user. |
-| UC-18 | Deactivate Own Craft | Registered User | Deactivates their own craft without permanently deleting its record. |
-| UC-19 | View Own Crafts | Registered User | Views the crafts associated with their own profile. |
-| UC-20 | Create Category Tag | Registered User | Creates a category tag when an existing tag does not adequately describe a craft. The tag does not require prior Admin approval. |
+| UC-16 | Create Craft | Registered User | Publishes a Craft with its title, description, categories, properties, images, and optional origin location. |
+| UC-17 | Edit Own Craft | Registered User | Updates an existing Craft owned by the current user, subject to its lifecycle status. |
+| UC-18 | Deactivate Own Craft | Registered User | Removes their own Craft from public discovery without permanently deleting it. |
+| UC-19 | View Own Crafts | Registered User | Views and manages Crafts associated with their account. |
+| UC-49 | Reactivate Own Craft | Registered User | Restores a previously deactivated Craft to active status. |
+| UC-50 | Manage Craft Images | Registered User | Adds or removes images associated with their own Crafts. |
+| UC-51 | Manage Craft Properties | Registered User | Assigns applicable shared properties, predefined options, and permitted custom values to their own Crafts. |
 
-## 6. Social Interaction and Reporting
-
-| ID | Use Case | Actor | Description |
-|---|---|---|---|
-| UC-21 | Follow User | Registered User | Follows another user to receive their crafts in the timeline. |
-| UC-22 | Unfollow User | Registered User | Stops following another user. |
-| UC-23 | View Timeline | Registered User | Views a newest-first timeline of crafts published by followed users. |
-| UC-24 | Comment on Craft | Registered User | Adds a comment to a craft. |
-| UC-25 | Edit Own Comment | Registered User | Edits a comment created by the current user. |
-| UC-26 | Report Craft | Registered User | Reports a craft by providing a reason and optional details. |
-| UC-27 | Report Comment | Registered User | Reports a comment by providing a reason and optional details. |
-| UC-28 | Report User | Registered User | Reports a user by providing a reason and optional details. |
-| UC-29 | Report Category Tag | Registered User | Reports a category tag by providing a reason and optional details. |
-| UC-30 | Request New Property | Registered User | Requests a new property definition that is not available on the platform. |
-| UC-31 | Suggest New Property Value | Registered User | Suggests a new standard value for an existing property. A user can still enter an unsupported value as free text when creating a craft. |
-
-## 7. Administration
-
-### 7.1 Dashboard
+## 6. Craft Part Management
 
 | ID | Use Case | Actor | Description |
 |---|---|---|---|
-| UC-32 | View Admin Dashboard | Admin | Views platform metrics, including visitors, registered users, new crafts, active users, and report statistics. |
+| UC-52 | Manage Craft Parts | Registered User | Adds, updates, or removes individual Parts belonging to their own Crafts. |
+| UC-53 | Manage Part Properties | Registered User | Assigns applicable shared properties, predefined options, and permitted custom values to individual Parts. |
+| UC-54 | Manage Part Images | Registered User | Adds or removes images associated with individual Craft Parts. |
 
-### 7.2 Category Tag Management
+Craft Parts are managed within the Craft creation and editing workflows.
 
-| ID | Use Case | Actor | Description |
-|---|---|---|---|
-| UC-33 | Create Category Tag (Admin) | Admin | Creates a category tag through the administration interface. |
-| UC-34 | Edit Category Tag | Admin | Updates an existing category tag. |
-| UC-35 | Deactivate Category Tag | Admin | Deactivates a category tag while preserving existing references where required. |
-
-### 7.3 Property Management
+## 7. Social Interaction and Reporting
 
 | ID | Use Case | Actor | Description |
 |---|---|---|---|
-| UC-36 | Create Property | Admin | Defines a new property that can be used to describe crafts. |
-| UC-37 | Edit Property | Admin | Updates an existing property definition. |
-| UC-38 | Deactivate Property | Admin | Deactivates a property while preserving existing references where required. |
+| UC-21 | Follow User | Registered User | Establishes a follow relationship with another user. |
+| UC-22 | Unfollow User | Registered User | Removes an existing follow relationship. |
+| UC-24 | Comment on Craft | Registered User | Adds a comment to a Craft. |
+| UC-25 | Edit Own Comment | Registered User | Updates a comment authored by the current user. |
+| UC-26 | Report Craft | Registered User | Reports a Craft by providing a reason and relevant details. |
+| UC-27 | Report Comment | Registered User | Reports a comment by providing a reason and relevant details. |
+| UC-28 | Report User | Registered User | Reports a user by providing a reason and relevant details. |
+| UC-30 | Request New Property | Registered User | Submits a request for a new shared property definition. |
+| UC-55 | Add Backstory | Registered User | Contributes a narrative associated with a Craft. |
+| UC-56 | Edit Own Backstory | Registered User | Updates a Backstory authored by the current user. |
+| UC-57 | Delete Own Backstory | Registered User | Removes a Backstory authored by the current user. |
 
-### 7.4 Property Value Management
+## 8. Administration
 
-| ID | Use Case | Actor | Description |
-|---|---|---|---|
-| UC-39 | Add Property Value | Admin | Adds a standard value to an existing property. |
-| UC-40 | Edit Property Value | Admin | Updates an existing standard property value. |
-| UC-41 | Deactivate Property Value | Admin | Deactivates a standard property value while preserving existing references where required. |
-
-### 7.5 Request Management
-
-| ID | Use Case | Actor | Description |
-|---|---|---|---|
-| UC-42 | Review Property Requests | Admin | Reviews requests for new properties and suggested standard property values. |
-| UC-43 | Approve / Reject Property or Value Request | Admin | Approves or rejects a submitted property or property-value request. |
-
-### 7.6 Report Management and Moderation
+### 8.1 Admin Panel and Dashboard
 
 | ID | Use Case | Actor | Description |
 |---|---|---|---|
-| UC-44 | Review Reports | Admin | Reviews submitted reports and determines the appropriate outcome. |
-| UC-45 | Take Action | Admin | Performs an optional moderation action, such as deactivating a craft or user, or deleting a comment. |
-| UC-46 | Deactivate Craft (Admin) | Admin | Deactivates a craft that violates platform rules. |
-| UC-47 | Deactivate User | Admin | Deactivates a user account that violates platform rules. |
-| UC-48 | Delete Comment | Admin | Deletes a comment when moderation is required. |
+| UC-58 | Access Admin Panel | Admin | Accesses the administration interface and its available management modules. |
+| UC-32 | View Admin Dashboard | Admin | Views registered-user counts, login-based active-user metrics, new Craft counts, and report statistics. |
 
-## 8. Important Business Rules
+### 8.2 Property and Metadata Management
 
-- Guests can browse and search public crafts but cannot follow users, comment, or view follower/following account lists.
-- Email verification is required for a newly registered account to use authenticated functionality.
-- Users can edit their own comments, but cannot delete them. Admins can delete comments.
-- Users can deactivate their own crafts. Admins can also deactivate crafts and user accounts.
-- Deactivation is not permanent deletion. Existing records and necessary references are retained.
-- User-created category tags do not require Admin approval. Admins can manage or deactivate category tags.
-- New property definitions and suggested standard property values are separate request types.
-- Free-text property values entered during craft creation remain searchable and filterable.
-- Craft origin refers to the craft's origin location, not the current location of its creator.
-- A report does not automatically hide the reported content. Admins review reports and decide whether moderation is needed.
-- `Take Action` is optional during report review and is modeled as an `«extend»` relationship to `Review Reports`.
+| ID | Use Case | Actor | Description |
+|---|---|---|---|
+| UC-36 | Create Property | Admin | Creates a shared property definition with its type, category scope, applicable level, and supported configuration. |
+| UC-37 | Rename Property | Admin | Updates the name of an existing shared property while preserving existing references. |
+| UC-59 | Add Category Association | Admin | Associates an existing category-specific property with additional categories. |
+| UC-39 | Add Property Option | Admin | Adds a predefined option to an existing property, including color options where applicable. |
+| UC-40 | Edit Option Description | Admin | Updates the contextual help description of an existing predefined option. |
 
-## 9. UML Relationship Notes
+### 8.3 Property Request Management
 
-- Use solid association lines between actors and the use cases they can perform.
-- Use `«include»` when the included behavior is required as part of the base use case.
-- Use `«extend»` when additional behavior is optional or conditionally executed.
-- Category tag, property, and property-value administration actions are represented as separate use cases rather than mandatory `«include»` relationships from a generic `Manage` use case.
-- The `Guest` and `Registered User` actors share craft discovery use cases, while social interactions require a Registered User.
+| ID | Use Case | Actor | Description |
+|---|---|---|---|
+| UC-42 | Review Property Requests | Admin | Views and filters submitted requests for new shared properties. |
+| UC-43 | Accept / Reject Property Request | Admin | Resolves a pending property request by accepting or rejecting it. |
+
+Accepting a request does not automatically create a property definition.
+
+### 8.4 Report Management
+
+| ID | Use Case | Actor | Description |
+|---|---|---|---|
+| UC-44 | Review Reports | Admin | Views and filters submitted reports and examines the reported entities. |
+| UC-60 | Accept / Reject Report | Admin | Resolves a pending report by accepting or rejecting it. |
+
+Report resolution is independent of moderation actions.
+
+### 8.5 User and Content Moderation
+
+| ID | Use Case | Actor | Description |
+|---|---|---|---|
+| UC-61 | Review User Account | Admin | Reviews user account information, status, and associated content for moderation purposes. |
+| UC-47 | Deactivate User | Admin | Deactivates a user account while retaining its existing records. |
+| UC-62 | Reactivate User | Admin | Restores a deactivated user account to active status. |
+| UC-63 | Review Craft | Admin | Reviews Craft information and associated content, including deactivated or suspended Crafts. |
+| UC-46 | Suspend Craft | Admin | Administratively suspends a Craft and removes it from normal public discovery. |
+| UC-64 | Reactivate Craft | Admin | Restores a deactivated or suspended Craft to active status. |
+| UC-48 | Delete Comment | Admin | Removes a comment from public presentation while retaining its database record. |
+
+## 9. Important Business Rules
+
+- Guests may access public discovery and profiles but cannot publish Crafts, follow users, contribute Backstories, comment, or submit reports and requests.
+- Guests may view follower and following counts but cannot access the corresponding account lists.
+- Users may manage their own Crafts, Parts, and images, subject to ownership and lifecycle restrictions.
+- Suspended Crafts cannot be edited or reactivated by their owners.
+- Deactivated and suspended Crafts are excluded from normal public discovery.
+- Account deactivation, Craft deactivation, Craft suspension, and administrative comment deletion retain existing records.
+- Users may edit their own comments but cannot delete them. Comment deletion is an administrative operation.
+- Craft and Part properties reuse shared attribute definitions according to category scope and applicable level.
+- Permitted custom property values do not automatically become shared predefined options.
+- Reports require a reason. Additional details are mandatory when the selected reason is OTHER.
+- Report acceptance does not automatically trigger moderation. Administrators may perform moderation independently of reports.
+- Property requests are limited to new shared property definitions. Acceptance and property creation are separate operations.
+- Craft origin represents the origin of the Craft rather than the current location of its creator.
+- Active-user metrics are based on distinct users with successful login events within the selected reporting period.
+
+## 10. Deferred and Unverified Use Cases
+
+The following requirements are retained for traceability but are not represented as confirmed functionality of the current release.
+
+| ID | Use Case | Actor | Description |
+|---|---|---|---|
+| UC-02 | Verify Email | Guest | Verifies the email address associated with a registered account. |
+| UC-05 | Reset Password | Guest | Requests a password reset and sets a new password. |
+| UC-07 | Edit Profile | Registered User | Updates their own profile information. |
+| UC-08 | Deactivate Own Account | Registered User | Deactivates their own account without permanently deleting associated records. |
+| UC-23 | View Timeline | Registered User | Views a newest-first timeline of Crafts published by followed users. |
+| UC-65 | Create Local Part Property | Registered User | Creates an independently named property for an individual Craft Part. |
+| UC-66 | Manage Part Image Order | Registered User | Defines Part image display order and selects a primary image. |
+
+Implementation status and remaining requirements should be tracked against the SRS and release verification results.
+
+Superseded use cases, including category reporting, property-option requests, metadata deactivation, and visitor tracking, are excluded from the current release catalogue.
+
+## 11. UML Relationship Notes
+
+- Actor associations identify the use cases available to each actor.
+- The `«include»` relationship represents mandatory reused behavior.
+- The `«extend»` relationship represents optional or conditional behavior.
+- Craft and Part management use cases may be grouped under their respective functional areas to simplify the diagram.
+- Report resolution and moderation are modeled as independent use cases because neither operation requires the other.
+- Deferred use cases are excluded from the current release use case diagram.
+
+Existing use case identifiers are retained where applicable. Removed identifiers are not reassigned, preserving traceability to earlier catalogue versions.

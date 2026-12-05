@@ -59,13 +59,11 @@ Use a non-production database and separate browser sessions for an admin, two me
 
 ### Local
 
-1. Use Java 21 and the existing local PostgreSQL setup. Confirm `DB_URL` points at a disposable local test database when running tests. Keep existing database and Cloudinary credentials in the local `.env` or process configuration.
-2. On Windows run `.\mvnw.cmd test` against that test database. On Unix run `./mvnw test`. To start locally, use `.\mvnw.cmd spring-boot:run` or `./mvnw spring-boot:run`. Startup applies pending Flyway migrations automatically.
-3. Use an existing admin test account. Optionally set `ADMIN_REPORTING_TIMEZONE` to a valid Java timezone ID. The default is `Europe/Istanbul`.
+Follow the [Deployment and Setup Guide](../Deployment_and_Setup_Guide.md) for local startup and an isolated test run. Use an existing admin test account for manual admin checks. The dashboard defaults to `Europe/Istanbul` and supports an override via `ADMIN_REPORTING_TIMEZONE`.
 
 ### Render
 
-1. Confirm the release contains the exact previously applied migration files. The working tree currently shows an unrelated indentation change in V1. Flyway can reject deployed schemas when that change alters the checksum. Verify V1 against the deployed release artifact and package the release with the matching migration before proceeding. Keep V9–V13 as new migrations. Include V8 if it is still pending.
+1. Compare the release migration files with the target database's Flyway history. Keep the checksums of applied migrations intact and identify pending migrations from that history. Confirm the service settings using the [Deployment and Setup Guide](../Deployment_and_Setup_Guide.md#render-deployment).
 2. Rehearse on a backed-up or restored non-production copy of the database. On the planned production release, take a current backup and verify its recovery path. Check the target's Flyway history and pause automatic deploys for the cutover.
 3. Schedule a maintenance window and block traffic before the incompatible V11 migration. Drain in-flight requests and stop or isolate every previous-version application instance, including private callers. Render normally overlaps web service versions. Paid web services can block public requests with Maintenance Mode, and private traffic still needs to be drained. Use a planned out-of-service cutover where Maintenance Mode is unavailable. [Render deployments](https://render.com/docs/deploys) · [Render Maintenance Mode](https://render.com/docs/maintenance-mode)
 4. Deploy the updated application through the existing Docker service using the existing database and Cloudinary environment settings. Flyway applies the migrations during startup. No manual schema SQL is required. Confirm V13 and successful startup, test public visibility, owner restrictions, admin access, and image references before reopening traffic.
