@@ -88,7 +88,7 @@ Removing existing category associations, changing existing property configuratio
 - **FR-18 Color:** Users can select predefined colors from the color catalog or specify custom colors by entering a HEX code. Colors are displayed with a visual swatch. Color properties may be used at the Craft or Part level according to their applicable configuration. Color groups are not required for Phase 1. 
 - **FR-19 Backstory:** A Craft may have multiple optional free-text Backstories, separate from its Description. Backstories capture historical narratives, cultural context, origin stories, making processes or personal experiences associated with the Craft. Registered users, including the Craft owner, can contribute Backstories without being required to follow the Craft owner. Each Backstory is associated with its Craft and the user who contributed it.
 - **FR-20 Global search:** Case-insensitive search covers title, description, all associated Backstories, tags, category, structured property values and used free-text values.
-- **FR-21 Advanced filters:** FAdvanced filters:** Filters are category-aware: show common properties and properties applicable to selected categories. Property availability shall respect whether the property applies at the Craft or Part level.
+- **FR-21 Advanced filters:** Advanced filters:** Filters are category-aware: show common properties and properties applicable to selected categories. Property availability shall respect whether the property applies at the Craft or Part level.
 - **FR-22 Filter suggestions:** Suggestions include shared master values and free-text values already used by crafts; “silv” may suggest “Silver”. Do not suggest arbitrary unused values.
 - **FR-23 Filter logic:** Multiple values in one property group use OR; different property groups use AND; empty groups do not restrict results.
 - **FR-24 Follow:** Registered users follow/unfollow other users; self-follow is not allowed.
@@ -135,10 +135,12 @@ Admins may add new category associations to existing category-specific propertie
 ### 4.2 Values and Master Data
 
 - Property definitions and property values are separate concepts.
-- If the UI offers “Other”, store the actual entered value (e.g. “Copper”), not the literal word “Other”.
+- If the UI offers “Other”, store the actual entered value, not the literal word “Other”.
 - Free-text values already used by crafts remain searchable and can appear in suggestions.
-- Users may recommend new values; Admin controls the shared catalog.
-- Users cannot create new property types directly; they submit a request for Admin review.
+- Admins control the shared catalog and may add new predefined property options.
+- Users cannot directly create shared property definitions. They may submit new property requests for Admin review.
+- Custom Part properties remain local to their respective Parts unless a corresponding shared property is manually created by an Admin.
+- User suggestions for new predefined options are outside the scope of Phase 1.
 
 ### 4.3 Color Strategy
 
@@ -151,19 +153,25 @@ Custom color values shall not automatically become shared master-data records. A
 Color suggestion and approval workflows, as well as color groups, are outside the scope of Phase 1.
 
 
-### 4.4 Master-Data Removal
+### 4.4 Master-Data Management
 
-- If a category or other master-data record has not been used by any craft or dependent record, Admin may permanently delete it.
-- If a category or master-data record is already referenced, Admin deactivates it instead of deleting it. Deactivated values are not offered for new selections or normal filters, while existing references are retained to preserve data integrity.
-- Category merge functionality is out of scope for Phase 1.
+- Admins may create new property definitions, edit property names, add category associations, add predefined options and edit option descriptions.
+- Existing category associations shall not be removed in Phase 1.
+- Existing property configurations, including data type, scope, applicable level and selection type, shall not be modified after creation.
+- Deletion and deactivation of categories, property definitions and predefined options are outside the scope of Phase 1.
+- Category merge functionality is outside the scope of Phase 1.
+- Existing master-data references shall be retained to preserve data integrity.
 
 ### 4.5 Account and Content Retention
 
-- Both user-initiated and Admin-initiated account deactivation shall retain the user account and its associated records.
-- Crafts and comments shall retain their original ownership relationships.
-- Admins shall be able to reactivate deactivated accounts.
+- Admin account deactivation is a moderation action that retains existing records and may be reversed by an Admin.
+- Craft deactivation is a reversible action performed by the Craft owner. Deactivated crafts may be reactivated by their owners or Admins.
+- Craft suspension is an administrative moderation action. Suspended crafts may only be reactivated by an Admin.
+- Craft deactivation and suspension retain all associated records, including images, properties, Parts, Backstories, comments and reports.
+- User-initiated account deletion is distinct: crafts/comments remain under “Deleted user”, follow relationships are removed and re-registration does not relink historical content.
 - Deactivated accounts cannot perform authenticated actions.
-- Deactivated crafts are excluded from public discovery.
+- Deactivated and suspended crafts are excluded from public discovery, search, timelines and public user profiles.
+- Report resolution and content moderation are independent operations.
 
 ### 4.6 Backstory Model
 
