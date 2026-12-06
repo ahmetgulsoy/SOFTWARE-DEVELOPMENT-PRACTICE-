@@ -1,48 +1,48 @@
-## About Me
+# Indigenous Craft Platform
 
-My name is Ahmet Gulsoy. I have a background in Industrial
-Engineering and software-related experience.
+A web-based social and discovery platform for sharing handmade crafts, preserving cultural knowledge, and connecting craft enthusiasts.
 
-I am currently studying Software Engineering and this
-repository is created as part of the Software Development
-Practice course.
+Developed as part of the Software Development Practice course by Ahmet Gulsoy, a Software Engineering graduate student.
 
-## About This Repository
+## Key Features
 
-This repository is used for tracking and managing the
-software development activities throughout the term.
+- Craft creation and management, including parts, images, and backstories.
+- Dynamic categories and structured craft properties.
+- Advanced search, filtering, and map-based discovery.
+- User profiles, following, and comments.
+- Metadata requests and content reporting.
+- Administration, moderation, and dashboard analytics.
 
-The project will be developed by following different
-stages of the software development process, starting
-from requirements and continuing with design,
-development and testing.
+## Technology Stack
 
-## Purpose
+- **Backend:** Java 21, Spring Boot, Spring Security
+- **Frontend:** Thymeleaf, Bootstrap, JavaScript
+- **Database:** PostgreSQL, Spring Data JPA, Hibernate, Flyway
+- **External Services:** Cloudinary, OpenStreetMap, Nominatim
+- **Build and Deployment:** Maven, Docker, Render
+- **API Documentation:** OpenAPI, Swagger UI
 
-The main purpose of this repository is to practice
-software development and project management using Git
-and GitHub.
+## Quick Links
 
-Issues, labels, branches, commits and pull requests
-will be used to track the development process.
+- [Live Application](https://indigenous-craft-platform.onrender.com)
+- [Swagger UI – API Documentation](https://ahmetgulsoy.github.io/SOFTWARE-DEVELOPMENT-PRACTICE-/swagger/)
+- [Project Wiki](https://github.com/ahmetgulsoy/SOFTWARE-DEVELOPMENT-PRACTICE-/wiki)
+- [Project Deliverables](./deliverables/)
+- [Releases](https://github.com/ahmetgulsoy/SOFTWARE-DEVELOPMENT-PRACTICE-/releases)
 
-## Software Development Process
-
-The project will follow a software development process
-starting with:
-
-1. Requirements
-2. Analysis
-3. Design
-4. Development
-5. Testing
-6. Documentation
 ## Repository Structure
 
-- `README.md` - General information about the project
-- `Wiki` - Detailed project and software development documentation
-- `Issues` - Tasks and activities related to the project
+| Directory | Description |
+|---|---|
+| `src/main/` | Application source code and resources |
+| `src/test/` | Automated tests |
+| `deliverables/` | Requirements, design, API, testing, and deployment documentation |
+| `docs/swagger/` | Published Swagger UI and OpenAPI specification |
 
-## Setup and deployment
+## Setup and Deployment
 
-See the [Deployment and Setup Guide](docs/Deployment_and_Setup_Guide.md) for local PostgreSQL, application startup, isolated tests, and Render configuration.
+See the [Deployment and Setup Guide](./deliverables/deployment/Deployment_and_Setup_Guide.md) for environment configuration, local setup, automated testing, and cloud deployment instructions.
+
+## Project Management
+
+GitHub Issues, labels, commits, and the project Wiki are used to track development activities and maintain project documentation.
