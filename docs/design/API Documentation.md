@@ -201,10 +201,10 @@ _csrf=<csrf-token>
 
 ```http
 HTTP/1.1 302 Found
-Location: /register?success
+Location: /login
 ```
 
-The user account is created and the browser is redirected to the registration confirmation page state.
+The Login page displays a one-time confirmation. ?Your account has been created successfully. Please sign in to continue.?
 
 **Validation Error Response**
 

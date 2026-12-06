@@ -20,6 +20,9 @@
 
                     <h2 class="text-center mb-4">Sign In</h2>
 
+                    <div th:if="${registrationSuccess}" th:text="${registrationSuccess}"
+                         class="alert alert-success" role="status"></div>
+
                     <div th:if="${param.error}"
                          class="alert alert-danger">
                         Invalid email or password.

@@ -43,18 +43,7 @@
           "200": {
             "$ref": "#/components/responses/Html"
           }
-        },
-        "parameters": [
-          {
-            "name": "success",
-            "in": "query",
-            "allowEmptyValue": true,
-            "description": "Presence displays registration success feedback.",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ]
+        }
       },
       "post": {
         "tags": [
@@ -95,13 +84,13 @@
             }
           },
           "302": {
-            "description": "Registration succeeded.",
+            "description": "Registration succeeded. Redirects to Login with one-time confirmation feedback.",
             "headers": {
               "Location": {
                 "schema": {
                   "type": "string"
                 },
-                "example": "/register?success"
+                "example": "/login"
               }
             }
           },
@@ -117,6 +106,7 @@
           "Accounts"
         ],
         "summary": "Display sign-in form",
+        "description": "After successful registration, the login page displays a one-time confirmation. Your account has been created successfully. Please sign in to continue.",
         "parameters": [
           {
             "name": "error",

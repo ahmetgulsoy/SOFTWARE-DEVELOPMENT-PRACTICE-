@@ -11,6 +11,7 @@ import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 @Controller
 public class RegistrationController {
@@ -32,7 +33,7 @@ public class RegistrationController {
             @Valid @ModelAttribute("registrationRequest")
             RegistrationRequest request,
             BindingResult bindingResult,
-            Model model) {
+            RedirectAttributes redirect) {
 
         if (bindingResult.hasErrors()) {
             return "register";
@@ -55,6 +56,8 @@ public class RegistrationController {
             return "register";
         }
 
-        return "redirect:/register?success";
+        redirect.addFlashAttribute("registrationSuccess",
+                "Your account has been created successfully. Please sign in to continue.");
+        return "redirect:/login";
     }
 }

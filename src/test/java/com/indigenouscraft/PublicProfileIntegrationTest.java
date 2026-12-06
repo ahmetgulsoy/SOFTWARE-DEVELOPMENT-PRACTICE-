@@ -31,6 +31,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.view;
 
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -94,20 +95,40 @@ class PublicProfileIntegrationTest {
     }
 
     @Test
-    void registrationCannotAssignPrivilegedRole() throws Exception {
+    void registrationRedirectsToLoginWithOneTimeFeedbackAndCannotAssignPrivilegedRole() throws Exception {
         String email = UUID.randomUUID() + "@example.com";
+        String message = "Your account has been created successfully. Please sign in to continue.";
 
-        mvc.perform(post("/register").with(csrf())
+        MockHttpSession session = (MockHttpSession) mvc.perform(post("/register").with(csrf())
                         .param("name", "Test")
                         .param("surname", "Member")
                         .param("email", email)
                         .param("password", "test-account-password")
                         .param("role", "ADMIN"))
-                .andExpect(redirectedUrl("/register?success"));
+                .andExpect(redirectedUrl("/login"))
+                .andReturn().getRequest().getSession(false);
+        mvc.perform(get("/login").session(session))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString(message)));
+        mvc.perform(get("/login").session(session))
+                .andExpect(content().string(not(containsString(message))));
 
         User registered = users.findByEmail(email).orElseThrow();
         assertEquals(UserRole.USER, registered.getRole());
         assertEquals(UserStatus.ACTIVE, registered.getStatus());
+    }
+
+    @Test
+    void invalidRegistrationRendersRegisterWithValidationFeedback() throws Exception {
+        mvc.perform(post("/register").with(csrf())
+                        .param("name", "")
+                        .param("surname", "Member")
+                        .param("email", "invalid-email")
+                        .param("password", "test-account-password"))
+                .andExpect(status().isOk())
+                .andExpect(view().name("register"))
+                .andExpect(content().string(containsString("Name is required.")))
+                .andExpect(content().string(containsString("Please enter a valid email address.")));
     }
 
     @Test

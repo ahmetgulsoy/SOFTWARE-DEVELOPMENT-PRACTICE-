@@ -20,11 +20,6 @@
 
                     <h2 class="text-center mb-4">Create Account</h2>
 
-                    <div th:if="${param.success}"
-                         class="alert alert-success">
-                        Your account has been created successfully!
-                    </div>
-
                     <form th:action="@{/register}"
                           th:object="${registrationRequest}"
                           method="post">

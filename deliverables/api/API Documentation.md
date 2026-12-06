@@ -228,10 +228,12 @@ Successful response:
 
 ```http
 HTTP/1.1 302 Found
-Location: /register?success
+Location: /login
 ```
 
-Validation failures may return HTTP 200 with HTML form feedback.
+The Login page displays a one-time confirmation. ?Your account has been created successfully. Please sign in to continue.?
+
+Validation failures return HTTP 200 and render the Register page with form feedback.
 
 ### 6.2 Craft Creation with Dynamic Properties and Parts
 

@@ -121,25 +121,25 @@ The following scenarios are planned to verify the final release through the user
 
 | Test ID | Scenario | Expected Result | Status |
 |---|---|---|---|
-| MT-01 | Registration and duplicate email | Valid registration succeeds and duplicate registration is rejected. | Pending |
-| MT-02 | Login and logout | Users can authenticate and terminate their sessions. | Pending |
-| MT-03 | Role-based access | Guests and standard users cannot access restricted operations. | Pending |
-| MT-04 | Craft creation and editing | Craft information, categories, properties, and Parts are saved correctly. | Pending |
-| MT-05 | Craft and Part images | Images can be uploaded, displayed in edit and detail views, and removed correctly. | Pending |
-| MT-06 | Image validation | Invalid formats, sizes, and image counts are rejected. | Pending |
-| MT-07 | Dynamic properties | Applicable properties, units, options, custom values, colors, and contextual help are displayed correctly. | Pending |
-| MT-08 | Discovery and filtering | Search, OR/AND filters, numeric filters, suggestions, and pagination return expected results. | Pending |
-| MT-09 | Map and Craft origin | Location selection, geocoding, map markers, and saved origin information work correctly. | Pending |
-| MT-10 | Public profiles and Follow | Users can view public profiles, follow and unfollow eligible accounts. | Pending |
-| MT-11 | Backstories | Users can contribute Backstories and manage their own contributions. | Pending |
-| MT-12 | Comments | Users can create and edit their own comments, and Admins can soft-delete comments. | Pending |
-| MT-13 | Property requests | Users can submit requests, and Admins can resolve them without automatically changing the metadata catalogue. | Pending |
-| MT-14 | Metadata administration | Admins can create and update supported metadata while preserving existing references. | Pending |
-| MT-15 | Reporting | Users can report eligible Crafts, accounts, and comments. Duplicate pending reports are prevented. | Pending |
-| MT-16 | Report resolution | Admins can accept or reject reports independently of moderation actions. | Pending |
-| MT-17 | Craft moderation | Deactivation, suspension, and reactivation enforce the appropriate visibility and ownership restrictions. | Pending |
-| MT-18 | User moderation | Account deactivation prevents authentication and invalidates existing sessions. Reactivation restores eligible access. | Pending |
-| MT-19 | Admin dashboard | Daily, weekly, and monthly metrics reflect the expected login, Craft, and reporting data. | Pending |
+| MT-01 | Registration and duplicate email | Valid registration succeeds and duplicate registration is rejected. | Passed |
+| MT-02 | Login and logout | Users can authenticate and terminate their sessions. | Passed |
+| MT-03 | Role-based access | Guests and standard users cannot access restricted operations. | Passed |
+| MT-04 | Craft creation and editing | Craft information, categories, properties, and Parts are saved correctly. | Passed |
+| MT-05 | Craft and Part images | Images can be uploaded, displayed in edit and detail views, and removed correctly. | Passed |
+| MT-06 | Image validation | Invalid formats, sizes, and image counts are rejected. | Passed |
+| MT-07 | Dynamic properties | Applicable properties, units, options, custom values, colors, and contextual help are displayed correctly. | Passed |
+| MT-08 | Discovery and filtering | Search, OR/AND filters, numeric filters, suggestions, and pagination return expected results. | Passed |
+| MT-09 | Map and Craft origin | Location selection, geocoding, map markers, and saved origin information work correctly. | Passed |
+| MT-10 | Public profiles and Follow | Users can view public profiles, follow and unfollow eligible accounts. | Passed |
+| MT-11 | Backstories | Users can contribute Backstories and manage their own contributions. | Passed |
+| MT-12 | Comments | Users can create and edit their own comments, and Admins can soft-delete comments. | Passed |
+| MT-13 | Property requests | Users can submit requests, and Admins can resolve them without automatically changing the metadata catalogue. | Passed |
+| MT-14 | Metadata administration | Admins can create and update supported metadata while preserving existing references. | Passed |
+| MT-15 | Reporting | Users can report eligible Crafts, accounts, and comments. Duplicate pending reports are prevented. | Passed |
+| MT-16 | Report resolution | Admins can accept or reject reports independently of moderation actions. | Passed |
+| MT-17 | Craft moderation | Deactivation, suspension, and reactivation enforce the appropriate visibility and ownership restrictions. | Passed |
+| MT-18 | User moderation | Account deactivation prevents authentication and invalidates existing sessions. Reactivation restores eligible access. | Passed |
+| MT-19 | Admin dashboard | Daily, weekly, and monthly metrics reflect the expected login, Craft, and reporting data. | Passed |
 
 Write operations should be tested using disposable accounts, controlled test data, and non-production storage where available.
 
@@ -170,17 +170,14 @@ Deployment smoke tests verify that the release operates correctly in its hosted 
 
 ### 7.2 Requirements Not Fully Implemented
 
-The following Phase 1 requirements remain open or partially implemented based on the release implementation review:
+The following capabilities are not fully implemented in v0.9:
 
 - Email verification for newly registered accounts.
 - Password reset.
 - Self-service profile editing and account deactivation.
-- Craft tags.
 - Followed-user activity timeline.
-- Part-local custom property definitions.
-- User-selected primary images and user-defined image ordering (FR-45 and FR-46).
+- User-selected primary Part images and manual reordering of existing Part images (FR-45 and FR-46). Image positions are already stored and managed by the system.
 
-These items require further implementation or explicit approval as scope deferrals.
 
 ### 7.3 Remaining Test Coverage Gaps
 
