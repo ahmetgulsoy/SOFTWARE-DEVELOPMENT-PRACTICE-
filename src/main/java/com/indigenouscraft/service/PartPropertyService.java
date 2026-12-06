@@ -37,8 +37,10 @@ public class PartPropertyService {
                            List<CraftAttributeValueRequest> requests,
                            boolean propertiesSubmitted) {
         if (!propertiesSubmitted) return;
-        propertyRepository.deleteByCraftPart_Id(part.getId());
-        if (requests == null || requests.isEmpty()) return;
+        if (requests == null || requests.isEmpty()) {
+            propertyRepository.deleteByCraftPart_Id(part.getId());
+            return;
+        }
 
         Set<Long> submitted = new HashSet<>();
         List<PartProperty> properties = new ArrayList<>();
@@ -52,7 +54,12 @@ public class PartPropertyService {
             validateRequest(attribute, request);
             addValues(properties, part, attribute, request);
         }
-        propertyRepository.saveAll(properties);
+        propertyRepository.deleteByCraftPart_Id(part.getId());
+        if (!properties.isEmpty()) {
+            // IDENTITY inserts can run before Hibernate flushes the queued deletes.
+            propertyRepository.flush();
+            propertyRepository.saveAll(properties);
+        }
     }
 
     @Transactional(readOnly = true)

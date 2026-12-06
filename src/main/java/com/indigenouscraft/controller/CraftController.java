@@ -9,6 +9,7 @@ import com.indigenouscraft.service.*;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Controller;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
 import java.util.List;
@@ -110,6 +111,7 @@ public class CraftController {
     }
 
     @PostMapping
+    @Transactional
     public String createCraft(
             @ModelAttribute("craftRequest") CraftRequest request,
             @RequestParam(value = "files", required = false)
@@ -203,6 +205,7 @@ public class CraftController {
     }
 
     @PostMapping("/{id}")
+    @Transactional
     public String updateCraft(
             @PathVariable Long id,
             @ModelAttribute("craftRequest") CraftRequest request,

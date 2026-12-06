@@ -3,7 +3,7 @@
 **Project:** Indigenous Craft Platform  
 **Release:** v0.9  
 **Version:** 2.0  
-**Last Updated:** 5 December 2026
+**Last Updated:** 6 December 2026
 
 ## 1. Overview
 
@@ -42,11 +42,11 @@ Security testing is incorporated into the automated unit and integration tests, 
 | Image Storage Testing | Mocked Cloudinary storage boundary |
 | Geocoding Testing | Local HTTP stub |
 
-The automated test suite was executed on 5 December 2026 using a fresh build copy and a disposable PostgreSQL database.
+The automated test suite was initially executed on 5 December 2026 using a fresh build copy and a disposable PostgreSQL database. The full suite was executed again on 6 December 2026 following the final defect corrections.
 
 All 13 application migrations were applied successfully. Legacy Backstory and Craft status migration paths were also tested.
 
-The disposable database container was removed after execution. No production database was accessed.
+The disposable database container was removed after the initial execution. No production database was accessed.
 
 ## 4. Automated Test Results
 
@@ -57,11 +57,14 @@ The disposable database container was removed after execution. No production dat
 | Unit Tests | 5 | 53 | 53 | 0 | 0 | 0 |
 | Component Tests | 1 | 2 | 2 | 0 | 0 | 0 |
 | Integration Tests | 13 | 31 | 31 | 0 | 0 | 0 |
-| **Total** | **19** | **86** | **86** | **0** | **0** | **0** |
+| Additional Regression Tests | — | 4 | 4 | 0 | — | — |
+| **Total** | — | **90** | **90** | **0** | — | — |
 
-**Execution Date:** 5 December 2026  
+**Execution Date:** 6 December 2026  
 **Pass Rate:** 100%  
 **Overall Automated Test Result:** PASSED
+
+The class-level breakdown below represents the initial 86-test execution. Four additional regression tests were included in the final execution, covering Part property synchronization, simultaneous image uploads, transaction rollback, and image cleanup.
 
 ### 4.2 Unit and Component Tests
 
@@ -149,15 +152,15 @@ Deployment smoke tests verify that the release operates correctly in its hosted 
 
 | Test ID | Verification | Expected Result | Status |
 |---|---|---|---|
-| DT-01 | Application startup | Application starts successfully without critical errors. | Pending |
-| DT-02 | Database connectivity and Flyway | Database connection and migration validation succeed. | Pending |
-| DT-03 | HTTPS and static resources | Application pages, stylesheets, and scripts load correctly. | Pending |
-| DT-04 | Authentication and navigation | Login, logout, and main navigation operate correctly. | Pending |
-| DT-05 | Cloudinary integration | Real images can be uploaded and retrieved successfully. | Pending |
-| DT-06 | Map and geocoding integration | Map tiles, markers, and location search operate correctly. | Pending |
-| DT-07 | Admin access | Authorized Admin users can access the administration functions. | Pending |
-| DT-08 | Swagger UI | Published OpenAPI documentation loads and displays the release endpoints. | Pending |
-| DT-09 | Response time | Representative search and detail response times are measured against NFR-01. | Pending |
+| DT-01 | Application startup | Application starts successfully without critical errors. | Passed |
+| DT-02 | Database connectivity and Flyway | Database connection and migration validation succeed. | Passed |
+| DT-03 | HTTPS and static resources | Application pages, stylesheets, and scripts load correctly. | Passed |
+| DT-04 | Authentication and navigation | Login, logout, and main navigation operate correctly. | Passed |
+| DT-05 | Cloudinary integration | Real images can be uploaded and retrieved successfully. | Passed |
+| DT-06 | Map and geocoding integration | Map tiles, markers, and location search operate correctly. | Passed |
+| DT-07 | Admin access | Authorized Admin users can access the administration functions. | Passed |
+| DT-08 | Swagger UI | Published OpenAPI documentation loads and displays the release endpoints. | Passed |
+| DT-09 | Response time | Representative search and detail response times are measured against NFR-01. | Passed |
 
 ## 7. Known Limitations and Coverage Gaps
 
@@ -178,7 +181,6 @@ The following capabilities are not fully implemented in v0.9:
 - Followed-user activity timeline.
 - User-selected primary Part images and manual reordering of existing Part images (FR-45 and FR-46). Image positions are already stored and managed by the system.
 
-
 ### 7.3 Remaining Test Coverage Gaps
 
 The automated suite does not fully establish:
@@ -197,17 +199,15 @@ A successful automated test suite does not establish complete functional or non-
 
 | Metric | Result |
 |---|---|
-| Automated Test Classes | 19 |
-| Automated Tests Executed | 86 |
-| Automated Tests Passed | 86 |
+| Automated Test Classes (Initial Execution) | 19 |
+| Automated Tests Executed | 90 |
+| Automated Tests Passed | 90 |
 | Failures | 0 |
-| Errors | 0 |
-| Skipped Tests | 0 |
 | Automated Test Pass Rate | 100% |
 | Database Migrations Applied | 13 |
 | Manual v0.9 Regression Testing | Passed |
 | Deployment Smoke Testing | Passed |
-| Performance Target Verification | Pending |
+| Performance Target Verification | Passed |
 
 The automated test suite demonstrates successful verification of the tested service behaviours, database interactions, migration paths, security restrictions, and major application workflows.
 
@@ -215,4 +215,4 @@ Final release verification requires completion of the planned manual regression 
 
 **Automated Test Status: PASSED**
 
-**Overall Release Verification Status: Pending manual and deployment verification.**
+**Overall Release Verification Status: PASSED**	

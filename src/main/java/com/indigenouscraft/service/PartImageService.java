@@ -56,33 +56,21 @@ public class PartImageService {
         validFiles.forEach(this::validateImage);
 
         List<PartImage> images = new ArrayList<>();
-        List<String> uploadedKeys = new ArrayList<>();
-        try {
-            int position = (int) existingCount + 1;
-            for (MultipartFile file : validFiles) {
-                StoredImage stored = imageStorageService.upload(file);
-                uploadedKeys.add(stored.storageKey());
+        int position = (int) existingCount + 1;
+        for (MultipartFile file : validFiles) {
+            StoredImage stored = imageStorageService.upload(file);
+            ImageUploadRollback.deleteOnRollback(imageStorageService, stored.storageKey());
 
-                PartImage image = new PartImage();
-                image.setCraftPart(part);
-                image.setStorageKey(stored.storageKey());
-                image.setImageUrl(stored.imageUrl());
-                image.setContentType(stored.contentType());
-                image.setSizeBytes((int) stored.sizeBytes());
-                image.setPosition(position++);
-                images.add(image);
-            }
-            return partImageRepository.saveAllAndFlush(images);
-        } catch (RuntimeException e) {
-            for (String key : uploadedKeys) {
-                try {
-                    imageStorageService.delete(key);
-                } catch (RuntimeException cleanupException) {
-                    e.addSuppressed(cleanupException);
-                }
-            }
-            throw e;
+            PartImage image = new PartImage();
+            image.setCraftPart(part);
+            image.setStorageKey(stored.storageKey());
+            image.setImageUrl(stored.imageUrl());
+            image.setContentType(stored.contentType());
+            image.setSizeBytes((int) stored.sizeBytes());
+            image.setPosition(position++);
+            images.add(image);
         }
+        return partImageRepository.saveAllAndFlush(images);
     }
 
     @Transactional

@@ -89,45 +89,21 @@ public class CraftImageService {
         }
 
         List<CraftImage> uploadedImages = new ArrayList<>();
-        List<String> uploadedStorageKeys = new ArrayList<>();
+        int position = (int) existingImageCount + 1;
+        for (MultipartFile file : validFiles) {
+            StoredImage storedImage = imageStorageService.upload(file);
+            ImageUploadRollback.deleteOnRollback(imageStorageService, storedImage.storageKey());
 
-        try {
-            int position = (int) existingImageCount + 1;
-
-            // 5. Upload images to Cloudinary and create metadata
-            for (MultipartFile file : validFiles) {
-
-                StoredImage storedImage = imageStorageService.upload(file);
-
-                uploadedStorageKeys.add(storedImage.storageKey());
-
-                CraftImage craftImage = new CraftImage();
-                craftImage.setCraft(craft);
-                craftImage.setStorageKey(storedImage.storageKey());
-                craftImage.setImageUrl(storedImage.imageUrl());
-                craftImage.setContentType(storedImage.contentType());
-                craftImage.setSizeBytes((int) storedImage.sizeBytes());
-                craftImage.setPosition(position++);
-
-                uploadedImages.add(craftImage);
-            }
-
-            // 6. Save image metadata in PostgreSQL
-            return craftImageRepository.saveAllAndFlush(uploadedImages);
-
-        } catch (RuntimeException e) {
-
-            // 7. Clean up Cloudinary files if database saving fails
-            for (String storageKey : uploadedStorageKeys) {
-                try {
-                    imageStorageService.delete(storageKey);
-                } catch (RuntimeException cleanupException) {
-                    e.addSuppressed(cleanupException);
-                }
-            }
-
-            throw e;
+            CraftImage craftImage = new CraftImage();
+            craftImage.setCraft(craft);
+            craftImage.setStorageKey(storedImage.storageKey());
+            craftImage.setImageUrl(storedImage.imageUrl());
+            craftImage.setContentType(storedImage.contentType());
+            craftImage.setSizeBytes((int) storedImage.sizeBytes());
+            craftImage.setPosition(position++);
+            uploadedImages.add(craftImage);
         }
+        return craftImageRepository.saveAllAndFlush(uploadedImages);
     }
 
     private void validateImage(MultipartFile file) {
