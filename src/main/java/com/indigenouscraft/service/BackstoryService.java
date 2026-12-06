@@ -5,6 +5,7 @@ import com.indigenouscraft.entity.Craft;
 import com.indigenouscraft.entity.User;
 import com.indigenouscraft.enums.UserStatus;
 import com.indigenouscraft.repository.BackstoryRepository;
+import com.indigenouscraft.repository.CraftRepository;
 import com.indigenouscraft.repository.UserRepository;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.AccessDeniedException;
@@ -18,10 +19,10 @@ import java.util.List;
 public class BackstoryService {
 
     private final BackstoryRepository backstories;
-    private final CraftService crafts;
+    private final CraftRepository crafts;
     private final UserRepository users;
 
-    public BackstoryService(BackstoryRepository backstories, CraftService crafts, UserRepository users) {
+    public BackstoryService(BackstoryRepository backstories, CraftRepository crafts, UserRepository users) {
         this.backstories = backstories;
         this.crafts = crafts;
         this.users = users;
@@ -35,7 +36,10 @@ public class BackstoryService {
     @Transactional
     public void create(Long craftId, String email, String content) {
         User author = requireActiveUser(email);
-        Craft craft = crafts.getActiveCraftById(craftId);
+        create(requireActiveCraft(craftId), author, content);
+    }
+
+    void create(Craft craft, User author, String content) {
         backstories.save(new Backstory(craft, author, content));
     }
 
@@ -51,13 +55,18 @@ public class BackstoryService {
 
     private Backstory requireOwnBackstory(Long craftId, Long backstoryId, String email) {
         User author = requireActiveUser(email);
-        crafts.getActiveCraftById(craftId);
+        requireActiveCraft(craftId);
         Backstory backstory = backstories.findByIdAndCraftId(backstoryId, craftId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Backstory not found"));
         if (!author.getId().equals(backstory.getAuthor().getId())) {
             throw new AccessDeniedException("Only the author can manage this backstory");
         }
         return backstory;
+    }
+
+    private Craft requireActiveCraft(Long craftId) {
+        return crafts.findActiveById(craftId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Craft not found"));
     }
 
     private User requireActiveUser(String email) {

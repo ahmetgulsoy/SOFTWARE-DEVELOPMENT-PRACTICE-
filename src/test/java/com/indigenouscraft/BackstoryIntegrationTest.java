@@ -24,10 +24,12 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.matchesPattern;
 import static org.hamcrest.Matchers.not;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
@@ -43,6 +45,58 @@ class BackstoryIntegrationTest {
     @Autowired private BackstoryRepository backstories;
     @Autowired private CraftDiscoveryService discovery;
     @Autowired private EntityManager entityManager;
+
+    @Test
+    void createsCraftWithAnInitialBackstoryThatTheOwnerCanManage() throws Exception {
+        User owner = saveUser("Owner");
+        mvc.perform(get("/crafts/new").with(user(owner.getEmail())))
+                .andExpect(status().isOk())
+                .andExpect(content().string(matchesPattern(
+                        "(?s).*<form[^>]*id=\"craft-create-form\"[^>]*>.*?"
+                                + "<textarea(?![^>]*\\brequired\\b)[^>]*name=\"backstory\"[^>]*>.*")));
+
+        String initialStory = "Woven using reeds from the river.\nThe pattern was taught by my grandmother.";
+        mvc.perform(multipart("/crafts").with(user(owner.getEmail())).with(csrf())
+                        .param("title", "Basket").param("description", "A description")
+                        .param("backstory", initialStory))
+                .andExpect(status().is3xxRedirection());
+
+        Long id = crafts.findAllByUser_Id(owner.getId()).getFirst().getId();
+        entityManager.flush();
+        entityManager.clear();
+        List<Backstory> saved = backstories.findAllByCraftIdOrderByCreatedAtDescIdDesc(id);
+        assertThat(saved).singleElement().satisfies(story -> {
+            assertThat(story.getAuthor().getId()).isEqualTo(owner.getId());
+            assertThat(story.getContent()).isEqualTo(initialStory);
+        });
+        mvc.perform(get("/crafts/{id}", id))
+                .andExpect(content().string(containsString(initialStory)));
+        mvc.perform(get("/crafts/{id}/edit", id).with(user(owner.getEmail())))
+                .andExpect(content().string(containsString(initialStory)));
+
+        String path = "/crafts/" + id + "/backstories/" + saved.getFirst().getId();
+        mvc.perform(post(path).with(user(owner.getEmail())).with(csrf())
+                        .param("returnToEdit", "true").param("content", "Updated story"))
+                .andExpect(redirectedUrl("/crafts/" + id + "/edit#backstories"));
+        assertThat(saved.getFirst().getContent()).isEqualTo("Updated story");
+        mvc.perform(post(path + "/delete").with(user(owner.getEmail())).with(csrf())
+                        .param("returnToEdit", "true"))
+                .andExpect(redirectedUrl("/crafts/" + id + "/edit#backstories"));
+        assertThat(backstories.findAllByCraftIdOrderByCreatedAtDescIdDesc(id)).isEmpty();
+    }
+
+    @Test
+    void createsCraftWithoutSavingBlankBackstoryText() throws Exception {
+        User owner = saveUser("Owner");
+        for (String blank : List.of("", " \t\n ")) {
+            mvc.perform(post("/crafts").with(user(owner.getEmail())).with(csrf())
+                            .param("title", "Basket").param("description", "A description")
+                            .param("backstory", blank))
+                    .andExpect(status().is3xxRedirection());
+        }
+        assertThat(crafts.findAllByUser_Id(owner.getId())).hasSize(2).allSatisfy(craft ->
+                assertThat(backstories.findAllByCraftIdOrderByCreatedAtDescIdDesc(craft.getId())).isEmpty());
+    }
 
     @Test
     void createsCraftWithoutBackstoryAndPreservesContributionsAndImagesWhenEditing() throws Exception {

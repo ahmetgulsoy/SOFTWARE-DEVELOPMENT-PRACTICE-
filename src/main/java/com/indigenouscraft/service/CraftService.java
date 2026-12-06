@@ -10,6 +10,7 @@ import org.springframework.web.server.ResponseStatusException;
 import com.indigenouscraft.entity.User;
 import com.indigenouscraft.repository.CraftRepository;
 import org.springframework.stereotype.Service;
+import org.springframework.util.StringUtils;
 import java.util.List;
 import java.util.ArrayList;
 import jakarta.persistence.EntityNotFoundException;
@@ -32,18 +33,21 @@ public class CraftService {
     private final CraftAttributeValueService craftAttributeValueService;
     private final CraftPartService craftPartService;
     private final PartPropertyService partPropertyService;
+    private final BackstoryService backstoryService;
 
     public CraftService(CraftRepository craftRepository,
                         CategoryRepository categoryRepository,
                         CraftAttributeValueService craftAttributeValueService,
                         CraftPartService craftPartService,
-                        PartPropertyService partPropertyService) {
+                        PartPropertyService partPropertyService,
+                        BackstoryService backstoryService) {
 
         this.craftRepository = craftRepository;
         this.categoryRepository = categoryRepository;
         this.craftAttributeValueService = craftAttributeValueService;
         this.craftPartService = craftPartService;
         this.partPropertyService = partPropertyService;
+        this.backstoryService = backstoryService;
 
     }
 
@@ -77,6 +81,9 @@ public class CraftService {
                 partPropertyService.syncValues(savedPart,
                         new ArrayList<>(savedCraft.getCategories()), partRequest.getAttributeValues(), true);
             }
+        }
+        if (StringUtils.hasText(request.getBackstory())) {
+            backstoryService.create(savedCraft, user, request.getBackstory());
         }
         return savedCraft;
     }

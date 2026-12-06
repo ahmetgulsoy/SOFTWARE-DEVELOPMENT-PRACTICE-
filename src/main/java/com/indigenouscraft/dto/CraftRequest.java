@@ -8,6 +8,7 @@ public class CraftRequest {
 
     private String title;
     private String description;
+    private String backstory;
     private Double latitude;
     private Double longitude;
     private List<Long> categoryIds;
@@ -33,6 +34,14 @@ public class CraftRequest {
 
     public void setDescription(String description) {
         this.description = description;
+    }
+
+    public String getBackstory() {
+        return backstory;
+    }
+
+    public void setBackstory(String backstory) {
+        this.backstory = backstory;
     }
 
     public Double getLatitude() {

@@ -40,6 +40,9 @@ class CraftServiceTest {
     @Mock
     private PartPropertyService partPropertyService;
 
+    @Mock
+    private BackstoryService backstoryService;
+
     @InjectMocks
     private CraftService craftService;
 
@@ -86,6 +89,7 @@ class CraftServiceTest {
         assertTrue(savedCraft.getBackstories().isEmpty());
 
         verify(craftRepository).save(any(Craft.class));
+        verifyNoInteractions(backstoryService);
         verify(craftAttributeValueService).syncValues(savedCraft, null);
         verify(craftPartService).createPart(100L, "Base", null);
         verify(partPropertyService).syncValues(

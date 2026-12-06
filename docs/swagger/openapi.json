@@ -703,7 +703,7 @@
         "tags": [
           "Crafts"
         ],
-        "summary": "Create a Craft and its Parts and images",
+        "summary": "Create a Craft with its Parts, images, and optional initial Backstory",
         "security": [
           {
             "sessionCookie": []
@@ -721,7 +721,7 @@
               "schema": {
                 "allOf": [
                   {
-                    "$ref": "#/components/schemas/CraftForm"
+                    "$ref": "#/components/schemas/CreateCraftForm"
                   },
                   {
                     "type": "object",
@@ -741,6 +741,7 @@
               "example": {
                 "title": "Coiled reed basket",
                 "description": "Hand-coiled reed basket with a wrapped rim.",
+                "backstory": "The maker learned this coiling technique from her grandmother.",
                 "categoryIds": [
                   7
                 ],
@@ -756,7 +757,7 @@
             },
             "application/x-www-form-urlencoded": {
               "schema": {
-                "$ref": "#/components/schemas/CraftForm"
+                "$ref": "#/components/schemas/CreateCraftForm"
               }
             }
           },
@@ -4069,6 +4070,22 @@
         "required": [
           "email",
           "password"
+        ]
+      },
+      "CreateCraftForm": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/CraftForm"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "backstory": {
+                "type": "string",
+                "description": "Optional initial Backstory authored by the Craft creator. Omitted, empty, or whitespace-only text creates no Backstory."
+              }
+            }
+          }
         ]
       },
       "CraftForm": {

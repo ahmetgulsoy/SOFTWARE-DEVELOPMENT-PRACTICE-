@@ -135,6 +135,7 @@ Discovery supports keyword search, category filtering, dynamic properties, numer
 - Craft editing, image management, and owner status changes require ownership.
 - Suspended Crafts are read-only for their owners.
 - Craft updates submit the complete Part list; omitted existing Parts are removed.
+- `POST /crafts` accepts optional `backstory` text in multipart and URL-encoded forms. Nonblank text creates an initial Backstory authored by the Craft creator. Omitted or whitespace-only text creates the Craft without a Backstory.
 - Backstory writes require an active Craft. Only the author may edit or delete a Backstory.
 - Comments require an active Craft, and only the author may edit their visible comments.
 

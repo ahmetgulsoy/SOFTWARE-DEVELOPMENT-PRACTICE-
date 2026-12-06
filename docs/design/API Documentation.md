@@ -120,7 +120,9 @@ Path IDs are numeric. For the complete status and schema definitions for each op
 | POST | `/crafts/{id}/reports` | Report a public Craft. |
 | POST | `/crafts/{craftId}/comments/{id}/reports` | Report a visible comment. |
 
-Craft forms use multipart when sending files and can use URL-encoded fields when sending only text. The update submits the full Part list and removes omitted existing Parts. Editing, image writes, and owner status changes require ownership. Suspended Crafts are read-only for owners. Backstory writes require an active Craft and use `content` on create or edit. Only the author may edit or delete a Backstory. Set `returnToEdit=true` to redirect to Craft edit instead of Craft detail, with `#backstories` in either case.
+Craft forms use multipart when sending files and can use URL-encoded fields when sending only text. `POST /crafts` accepts optional `backstory` text. Nonblank text creates an initial Backstory authored by the Craft creator. Omitted or whitespace-only text creates the Craft without a Backstory.
+
+The update submits the full Part list and removes omitted existing Parts. Editing, image writes, and owner status changes require ownership. Suspended Crafts are read-only for owners. The Backstory endpoints require an active Craft and use `content` when adding or editing a contribution. Only the author may edit or delete a Backstory. Set `returnToEdit=true` to redirect to Craft edit instead of Craft detail, with `#backstories` in either case.
 
 #### 5.4 Public Profiles and Social Interactions
 
